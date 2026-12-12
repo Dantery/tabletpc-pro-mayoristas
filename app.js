@@ -766,9 +766,13 @@
     renderProformaPreview();
   });
 
-  const savedOperator = localStorage.getItem('tabletpc_pro_operator');
+  const urlOperatorRaw = new URLSearchParams(window.location.search).get('operator') || '';
+  const knownOperators = ['Alex', 'Nico', 'Kelly', 'Michael'];
+  const matchedUrlOperator = knownOperators.find(op => urlOperatorRaw.toLowerCase().includes(op.toLowerCase()));
+  const savedOperator = matchedUrlOperator || localStorage.getItem('tabletpc_pro_operator');
   if (savedOperator && document.getElementById('pfOperator')) {
     document.getElementById('pfOperator').value = savedOperator;
+    if (matchedUrlOperator) localStorage.setItem('tabletpc_pro_operator', matchedUrlOperator);
   }
   document.getElementById('pfOperator')?.addEventListener('change', (e) => {
     localStorage.setItem('tabletpc_pro_operator', e.target.value);
