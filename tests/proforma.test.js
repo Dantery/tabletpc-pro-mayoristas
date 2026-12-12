@@ -77,7 +77,10 @@ test('QuoteValidity, CTA, Payment/Trust, PostProforma & Privacy-safe Analytics',
   assert.match(brandsHtml, /DEJI/);
   assert.match(brandsHtml, /FORWARD/);
   assert.match(brandsHtml, /SUNSHINE/);
-  assert.match(brandsHtml, /<svg/);
+  assert.match(brandsHtml, /assets\/brands\/hunluv\.jpg/);
+  assert.match(brandsHtml, /assets\/brands\/deji\.png/);
+  assert.match(brandsHtml, /assets\/brands\/forward\.png/);
+  assert.match(brandsHtml, /assets\/brands\/sunshine\.png/);
 
   const postHtml = ProformaUI.renderPostProformaSuccess({
     code: 'PRO-20261212-702',

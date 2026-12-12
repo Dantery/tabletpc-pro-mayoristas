@@ -350,26 +350,22 @@
       {
         name: 'HUNLUV',
         subtitle: 'Operaciones & Mayorista',
-        accent: '#059669',
-        svg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0F172A"/><path d="M7 7V17M17 7V17M7 12H17" stroke="#10B981" stroke-width="2.4" stroke-linecap="round"/></svg>`
+        img: 'assets/brands/hunluv.jpg'
       },
       {
         name: 'DEJI',
         subtitle: 'Baterías Certificadas',
-        accent: '#059669',
-        svg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="16" height="12" rx="2.5" stroke="#0F172A" stroke-width="2"/><rect x="19" y="9.5" width="2.5" height="5" rx="1" fill="#0F172A"/><rect x="5.5" y="8.5" width="11" height="7" rx="1" fill="#059669"/><path d="M11.5 9.5L9.5 12.2H11.5L10.5 14.5L13 11.8H11L11.5 9.5Z" fill="#FFFFFF"/></svg>`
+        img: 'assets/brands/deji.png'
       },
       {
         name: 'FORWARD',
         subtitle: 'Repuestos & Pantallas',
-        accent: '#2563EB',
-        svg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/><path d="M7 8L12 12L7 16M12.5 8L17.5 12L12.5 16" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        img: 'assets/brands/forward.png'
       },
       {
         name: 'SUNSHINE',
         subtitle: 'Herramientas de Taller',
-        accent: '#D97706',
-        svg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="#F59E0B"/><path d="M12 3V5.5M12 18.5V21M3 12H5.5M18.5 12H21M5.6 5.6L7.4 7.4M16.6 16.6L18.4 18.4M18.4 5.6L16.6 7.4M7.4 16.6L5.6 18.4" stroke="#B45309" stroke-width="2" stroke-linecap="round"/></svg>`
+        img: 'assets/brands/sunshine.png'
       }
     ];
 
@@ -377,15 +373,15 @@
       <section data-component="BrandShowcase" class="tp-avoid-break ${compact ? 'bg-slate-50 border border-slate-200 rounded-lg p-2.5' : 'max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4'}">
         <div class="${compact ? 'space-y-1.5' : 'bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'}">
           <div class="${compact ? 'text-[9px] font-extrabold uppercase tracking-wider text-slate-500' : 'text-[11px] font-extrabold uppercase tracking-wider text-slate-500 shrink-0'}">
-            Marcas y Líneas Comercializadas
+            Marcas y Líneas Oficiales
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 ${compact ? '' : 'flex-1'}">
             ${brands.map(b => `
-              <div class="flex items-center gap-2 ${compact ? 'bg-white border border-slate-200 rounded-lg px-2 py-1.5' : 'bg-slate-50 border border-slate-200 rounded-xl px-3 py-2'}">
-                <div class="shrink-0">${b.svg}</div>
-                <div class="min-w-0">
-                  <div class="${compact ? 'text-[10px]' : 'text-xs'} font-black tracking-tight text-slate-900 leading-none">${esc(b.name)}</div>
-                  <div class="${compact ? 'text-[8px]' : 'text-[10px]'} text-slate-500 truncate mt-0.5">${esc(b.subtitle)}</div>
+              <div class="flex items-center justify-between gap-2 ${compact ? 'bg-white border border-slate-200 rounded-lg px-2.5 py-1.5' : 'bg-slate-50 border border-slate-200 rounded-xl px-3 py-2'}">
+                <img src="${esc(b.img)}" alt="Logo ${esc(b.name)}" class="${compact ? 'h-5 max-w-[80px]' : 'h-7 max-w-[110px]'} object-contain shrink-0">
+                <div class="min-w-0 text-right">
+                  <div class="${compact ? 'text-[9px]' : 'text-[11px]'} font-black tracking-tight text-slate-900 leading-none">${esc(b.name)}</div>
+                  <div class="${compact ? 'text-[8px]' : 'text-[9px]'} text-slate-500 truncate mt-0.5">${esc(b.subtitle)}</div>
                 </div>
               </div>
             `).join('')}
