@@ -576,6 +576,7 @@
             city: document.getElementById('pfCity').value.trim() || 'Quito',
             tax_id: document.getElementById('pfDocId').value.trim() || null,
             delivery_method: document.getElementById('pfDelivery').value,
+            issued_by: cOperator,
             notes: mergedNotes
           },
           items
