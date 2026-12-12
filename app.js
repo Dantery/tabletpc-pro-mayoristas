@@ -793,9 +793,38 @@
     window.print();
   });
 
+  async function generateProformaPdfBlob(code) {
+    if (typeof window.html2pdf !== 'function') return null;
+    const el = document.getElementById('printableProformaArea');
+    el.classList.add('tp-pdf-exporting');
+    try {
+      const worker = window.html2pdf().set({
+        margin: [6, 7, 7, 7],
+        filename: `${code}.pdf`,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, windowWidth: 794 },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(el);
+      return await worker.outputPdf('blob');
+    } finally {
+      el.classList.remove('tp-pdf-exporting');
+    }
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
   async function downloadProformaPdf() {
     await syncQuoteToRenderIfConfigured(true);
-    const el = document.getElementById('printableProformaArea');
     const code = document.getElementById('pfPreviewCode').textContent || 'Proforma';
     const calc = getCartCalc();
     ProformaUI.trackAnalyticsEvent('quote_downloaded', {
@@ -803,20 +832,9 @@
       references_count: calc.references_count,
       total_with_iva: calc.final_total_with_iva
     });
-    if (typeof window.html2pdf === 'function') {
-      el.classList.add('tp-pdf-exporting');
-      try {
-        await window.html2pdf().set({
-          margin: [6, 7, 7, 7],
-          filename: `${code}.pdf`,
-          image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true, windowWidth: 794 },
-          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        }).from(el).save();
-      } finally {
-        el.classList.remove('tp-pdf-exporting');
-      }
+    const blob = await generateProformaPdfBlob(code);
+    if (blob) {
+      triggerBlobDownload(blob, `${code}.pdf`);
     } else {
       window.print();
     }
@@ -845,7 +863,7 @@
 
   document.getElementById('btnShareProformaWa').addEventListener('click', async () => {
     await syncQuoteToRenderIfConfigured(true);
-    const code = document.getElementById('pfPreviewCode').textContent;
+    const code = document.getElementById('pfPreviewCode').textContent || 'Proforma';
     const calc = getCartCalc();
     ProformaUI.trackAnalyticsEvent('whatsapp_clicked', {
       tier: calc.tier,
@@ -853,6 +871,29 @@
       total_with_iva: calc.final_total_with_iva
     });
     const msg = buildWhatsAppSummary(code, calc);
+    const pdfBlob = await generateProformaPdfBlob(code);
+
+    if (pdfBlob && typeof File === 'function' && navigator.canShare) {
+      const pdfFile = new File([pdfBlob], `${code}.pdf`, { type: 'application/pdf' });
+      if (navigator.canShare({ files: [pdfFile] })) {
+        try {
+          await navigator.share({
+            files: [pdfFile],
+            title: `Proforma ${code}`,
+            text: msg
+          });
+          showToast(`Proforma ${code}.pdf compartida con archivo adjunto.`);
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+    }
+
+    if (pdfBlob) {
+      triggerBlobDownload(pdfBlob, `${code}.pdf`);
+      showToast(`PDF ${code}.pdf descargado. Adjúntalo en la ventana de WhatsApp.`);
+    }
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   });
 
