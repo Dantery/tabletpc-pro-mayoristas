@@ -234,6 +234,25 @@
             <label class="font-semibold block mb-1">Valor de Envío ($)</label>
             <input id="pfShipping" type="number" min="0" step="0.50" value="0.00" placeholder="0.00" class="w-full p-2 bg-white border border-slate-200 rounded-lg font-mono">
           </div>
+          <!-- Bloque Mano de Obra (Cliente Normal / Servicio Técnico) -->
+          <div id="pfLaborSection" class="sm:col-span-3 hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+            <div>
+              <label class="font-semibold block mb-1 text-indigo-950">Detalle Mano de Obra / Instalación</label>
+              <input id="pfLaborDesc" value="Mano de Obra e Instalación Técnica" placeholder="Ej: Cambio de pantalla y sellado" class="w-full p-2 bg-white border border-indigo-200 rounded-lg">
+            </div>
+            <div>
+              <label class="font-semibold block mb-1 text-indigo-950">Mano de Obra (IVA incluido $)</label>
+              <input id="pfLaborAmount" type="number" min="0" step="0.50" value="0.00" placeholder="0.00" class="w-full p-2 bg-white border border-indigo-200 rounded-lg font-mono">
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="font-semibold text-indigo-950">Descuento Mano de Obra</label>
+                <span id="pfLaborDiscountLabel" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-mono font-bold text-[10px]">0%</span>
+              </div>
+              <input id="pfLaborDiscountPct" type="range" min="0" max="50" step="1" value="0" class="w-full accent-indigo-600 cursor-pointer">
+              <div class="flex justify-between text-[10px] text-indigo-700 font-mono"><span>0%</span><span>25%</span><span>50%</span></div>
+            </div>
+          </div>
           <div class="sm:col-span-3 flex flex-wrap items-center gap-3">
             <label class="flex items-center gap-2 p-2 bg-amber-50 border border-amber-200 rounded-lg cursor-pointer select-none">
               <input id="pfExtendedWarranty" type="checkbox" class="rounded text-amber-600 focus:ring-amber-500">

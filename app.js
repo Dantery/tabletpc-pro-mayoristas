@@ -261,17 +261,81 @@
   }
 
   function getProformaExtras(calc) {
+    const cType = document.getElementById('pfQuoteType')?.value || 'Mayorista';
+    const isRetailOrService = cType === 'Cliente Normal' || cType === 'Servicio Técnico';
+
     const rawShipping = Number(document.getElementById('pfShipping')?.value || 0);
     const shippingCost = Number.isFinite(rawShipping) && rawShipping > 0 ? Math.round(rawShipping * 100) / 100 : 0;
     const hasExtendedWarranty = Boolean(document.getElementById('pfExtendedWarranty')?.checked);
     const extendedWarrantyCost = hasExtendedWarranty ? 10 : 0;
-    const finalTotalWithExtras = Math.round((calc.final_total_with_iva + shippingCost + extendedWarrantyCost) * 100) / 100;
-    return { shippingCost, hasExtendedWarranty, extendedWarrantyCost, finalTotalWithExtras };
+
+    // Parts: Wholesale uses tier discount; Cliente Normal / Servicio Técnico uses 0% wholesale discount
+    const partsRegularNoIva = calc.regular_subtotal_without_iva;
+    const partsRegularWithIva = Math.round(partsRegularNoIva * (1 + calc.iva_rate) * 100) / 100;
+    const partsDiscountNoIva = isRetailOrService ? 0 : calc.discount_amount_without_iva;
+    const partsNetNoIva = isRetailOrService ? partsRegularNoIva : calc.discounted_subtotal_without_iva;
+    const partsIva = isRetailOrService ? Math.round((partsRegularWithIva - partsNetNoIva) * 100) / 100 : calc.iva_amount;
+    const partsFinalWithIva = isRetailOrService ? partsRegularWithIva : calc.final_total_with_iva;
+    const partsSavingsWithIva = isRetailOrService ? 0 : calc.savings_with_iva;
+
+    // Labor (only for Cliente Normal / Servicio Técnico)
+    const laborDesc = (document.getElementById('pfLaborDesc')?.value || 'Mano de Obra e Instalación Técnica').trim();
+    const rawLabor = Number(document.getElementById('pfLaborAmount')?.value || 0);
+    const laborWithIva = isRetailOrService && Number.isFinite(rawLabor) && rawLabor > 0 ? Math.round(rawLabor * 100) / 100 : 0;
+    const rawLaborPct = Number(document.getElementById('pfLaborDiscountPct')?.value || 0);
+    const laborDiscountPct = isRetailOrService && Number.isFinite(rawLaborPct) ? Math.min(50, Math.max(0, Math.round(rawLaborPct))) : 0;
+
+    const laborNoIva = laborWithIva > 0 ? Math.round((laborWithIva / (1 + calc.iva_rate)) * 100) / 100 : 0;
+    const laborDiscountNoIva = Math.round((laborNoIva * (laborDiscountPct / 100)) * 100) / 100;
+    const laborNetNoIva = Math.round((laborNoIva - laborDiscountNoIva) * 100) / 100;
+    const laborIva = Math.round((laborNetNoIva * calc.iva_rate) * 100) / 100;
+    const laborFinalWithIva = Math.round((laborNetNoIva + laborIva) * 100) / 100;
+    const laborSavingsWithIva = Math.round(Math.max(0, laborWithIva - laborFinalWithIva) * 100) / 100;
+
+    const totalNetNoIva = Math.round((partsNetNoIva + laborNetNoIva) * 100) / 100;
+    const totalIva = Math.round((partsIva + laborIva) * 100) / 100;
+    const totalGoodsAndLaborWithIva = Math.round((partsFinalWithIva + laborFinalWithIva) * 100) / 100;
+    const totalSavingsWithIva = Math.round((partsSavingsWithIva + laborSavingsWithIva) * 100) / 100;
+    const finalTotalWithExtras = Math.round((totalGoodsAndLaborWithIva + shippingCost + extendedWarrantyCost) * 100) / 100;
+
+    return {
+      cType,
+      isRetailOrService,
+      shippingCost,
+      hasExtendedWarranty,
+      extendedWarrantyCost,
+      partsRegularNoIva,
+      partsRegularWithIva,
+      partsDiscountNoIva,
+      partsNetNoIva,
+      partsIva,
+      partsFinalWithIva,
+      partsSavingsWithIva,
+      laborDesc,
+      laborWithIva,
+      laborNoIva,
+      laborDiscountPct,
+      laborDiscountNoIva,
+      laborNetNoIva,
+      laborIva,
+      laborFinalWithIva,
+      laborSavingsWithIva,
+      totalNetNoIva,
+      totalIva,
+      totalGoodsAndLaborWithIva,
+      totalSavingsWithIva,
+      finalTotalWithExtras
+    };
   }
 
   function renderProformaPreview() {
     const calc = getCartCalc();
     const extras = getProformaExtras(calc);
+    const laborSection = document.getElementById('pfLaborSection');
+    if (laborSection) laborSection.classList.toggle('hidden', !extras.isRetailOrService);
+    const laborPctLabel = document.getElementById('pfLaborDiscountLabel');
+    if (laborPctLabel) laborPctLabel.textContent = `${extras.laborDiscountPct}%`;
+
     const code = `PRO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(100 + Math.random() * 900))}`;
     document.getElementById('pfPreviewCode').textContent = code;
     document.getElementById('pfPreviewDates').textContent = `Emisión: ${new Date().toLocaleDateString('es-EC')} · Vigencia: 48 horas`;
@@ -282,7 +346,7 @@
     const cCity = document.getElementById('pfCity').value || 'Quito';
     const cDoc = document.getElementById('pfDocId').value || 'Consumidor / Sin RUC';
     const cDel = document.getElementById('pfDelivery').value;
-    const cType = document.getElementById('pfQuoteType')?.value || 'Mayorista';
+    const cType = extras.cType;
     const cOperator = document.getElementById('pfOperator')?.value || 'Cliente Web';
     const cNotes = document.getElementById('pfNotes').value.trim();
 
@@ -309,50 +373,78 @@
       <div><strong>Teléfono:</strong> ${esc(cPhone)}</div>
       <div><strong>Ciudad / Entrega:</strong> ${esc(cCity)} (${esc(cDel)})</div>
       <div><strong>Cédula / RUC:</strong> ${esc(cDoc)}</div>
-      <div><strong>Nivel Simulado:</strong> ${esc(calc.tier)} (${calc.discount_pct}%)</div>
+      <div><strong>Tarifa Aplicada:</strong> ${extras.isRetailOrService ? 'Estándar + Mano de Obra' : `${esc(calc.tier)} (${calc.discount_pct}%)`}</div>
       ${cNotes ? `<div class="col-span-2"><strong>Observaciones:</strong> ${esc(cNotes)}</div>` : ''}
     `;
 
-    document.getElementById('pfPreviewItemsBody').innerHTML = calc.items.map(it => `
-      <tr>
-        <td class="p-2 font-mono">${esc(it.sku)}</td>
-        <td class="p-2">${esc(it.name)}</td>
-        <td class="p-2 text-center font-mono">${it.quantity}</td>
-        <td class="p-2 text-right font-mono">${money(it.unit_price_without_iva)}</td>
-        <td class="p-2 text-center font-mono">${it.discount_pct}%</td>
-        <td class="p-2 text-right font-mono">${money(it.discounted_unit_without_iva)}</td>
-        <td class="p-2 text-right font-mono font-bold">${money(it.line_subtotal_without_iva)}</td>
+    const partsRowsHtml = calc.items.map(it => {
+      const unitNoIva = it.unit_price_without_iva;
+      const discPct = extras.isRetailOrService ? 0 : it.discount_pct;
+      const unitDiscNoIva = extras.isRetailOrService ? unitNoIva : it.discounted_unit_without_iva;
+      const lineSubNoIva = extras.isRetailOrService ? Math.round(unitNoIva * it.quantity * 100) / 100 : it.line_subtotal_without_iva;
+      return `
+        <tr>
+          <td class="p-2 font-mono">${esc(it.sku)}</td>
+          <td class="p-2">${esc(it.name)}</td>
+          <td class="p-2 text-center font-mono">${it.quantity}</td>
+          <td class="p-2 text-right font-mono">${money(unitNoIva)}</td>
+          <td class="p-2 text-center font-mono">${discPct}%</td>
+          <td class="p-2 text-right font-mono">${money(unitDiscNoIva)}</td>
+          <td class="p-2 text-right font-mono font-bold">${money(lineSubNoIva)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const laborRowHtml = extras.laborWithIva > 0 ? `
+      <tr class="bg-indigo-50/40">
+        <td class="p-2 font-mono text-indigo-800 font-bold">SERV-MO</td>
+        <td class="p-2 font-semibold text-indigo-950">${esc(extras.laborDesc)}</td>
+        <td class="p-2 text-center font-mono">1</td>
+        <td class="p-2 text-right font-mono">${money(extras.laborNoIva)}</td>
+        <td class="p-2 text-center font-mono text-indigo-700 font-bold">${extras.laborDiscountPct}%</td>
+        <td class="p-2 text-right font-mono">${money(extras.laborNetNoIva)}</td>
+        <td class="p-2 text-right font-mono font-bold">${money(extras.laborNetNoIva)}</td>
       </tr>
-    `).join('');
+    ` : '';
+
+    document.getElementById('pfPreviewItemsBody').innerHTML = partsRowsHtml + laborRowHtml;
 
     const badge = document.getElementById('pfWarrantySelectedBadge');
     if (badge) badge.classList.toggle('hidden', !extras.hasExtendedWarranty);
 
-    const regularWithIva = Math.round(calc.regular_subtotal_without_iva * (1 + calc.iva_rate) * 100) / 100;
-    const annualEstSavings = Math.round(calc.savings_with_iva * 12 * 100) / 100;
-    const nextTierHint = calc.next_tier
-      ? `Agrega <strong>${money(calc.amount_to_next_tier)}</strong> s/IVA para subir a <strong>${esc(calc.next_tier)} (${calc.next_tier_discount_pct}% OFF)</strong>.`
-      : '¡Alcanzaste el nivel máximo automático <strong>Diamond (9% OFF)</strong>!';
+    const regularCombinedWithIva = Math.round((extras.partsRegularWithIva + extras.laborWithIva) * 100) / 100;
+    const annualEstSavings = Math.round(extras.totalSavingsWithIva * 12 * 100) / 100;
+    const nextTierHint = extras.isRetailOrService
+      ? (extras.laborWithIva > 0
+          ? `Descuento aplicado en Mano de Obra: <strong>${extras.laborDiscountPct}%</strong> (Ahorro: <strong>${money(extras.laborSavingsWithIva)}</strong>).`
+          : 'Ingresa el valor de Mano de Obra arriba para aplicar un descuento de hasta 50%.')
+      : (calc.next_tier
+          ? `Agrega <strong>${money(calc.amount_to_next_tier)}</strong> s/IVA para subir a <strong>${esc(calc.next_tier)} (${calc.next_tier_discount_pct}% OFF)</strong>.`
+          : '¡Alcanzaste el nivel máximo automático <strong>Diamond (9% OFF)</strong>!');
 
     document.getElementById('pfPreviewTotalsBox').innerHTML = `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch text-left">
         <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-3.5 flex flex-col justify-between space-y-2">
           <div class="space-y-1.5">
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wide">
-              ${calc.discount_pct > 0 ? `Nivel ${esc(calc.tier)} · ${calc.discount_pct}% OFF aplicado` : `Nivel ${esc(calc.tier)} · Tarifa Mayorista`}
+              ${extras.isRetailOrService
+                ? (extras.laborDiscountPct > 0 ? `Cliente Especial · ${extras.laborDiscountPct}% OFF Mano de Obra` : `${esc(cType)} · Respaldo TabletPc.ec`)
+                : (calc.discount_pct > 0 ? `Nivel ${esc(calc.tier)} · ${calc.discount_pct}% OFF aplicado` : `Nivel ${esc(calc.tier)} · Tarifa Mayorista`)}
             </div>
             <div class="text-sm font-black text-emerald-950">
-              ${calc.savings_with_iva > 0
-                ? `¡Estás ahorrando <span class="text-emerald-700 font-mono text-base">${money(calc.savings_with_iva)}</span> en este pedido!`
-                : 'Suma $250 s/IVA para activar tu primer descuento mayorista (Bronze 2%)'}
+              ${extras.totalSavingsWithIva > 0
+                ? `¡Estás ahorrando <span class="text-emerald-700 font-mono text-base">${money(extras.totalSavingsWithIva)}</span> en esta proforma!`
+                : (extras.isRetailOrService
+                    ? 'Incluye garantía técnica y respaldo oficial en Av. 6 de Diciembre.'
+                    : 'Suma $250 s/IVA para activar tu primer descuento mayorista (Bronze 2%)')}
             </div>
-            ${calc.savings_with_iva > 0
-              ? `<div class="text-[11px] text-emerald-900">Precio normal con IVA: <span class="line-through text-slate-500 font-mono">${money(regularWithIva)}</span> → Solo pagas <strong class="font-mono">${money(calc.final_total_with_iva)}</strong> en productos.</div>`
+            ${extras.totalSavingsWithIva > 0
+              ? `<div class="text-[11px] text-emerald-900">Valor normal con IVA: <span class="line-through text-slate-500 font-mono">${money(regularCombinedWithIva)}</span> → Solo pagas <strong class="font-mono">${money(extras.totalGoodsAndLaborWithIva)}</strong>.</div>`
               : ''}
           </div>
           <div class="pt-2 border-t border-emerald-200/80 space-y-1 text-[10px] text-emerald-900">
             <div>${nextTierHint}</div>
-            ${annualEstSavings > 0
+            ${!extras.isRetailOrService && annualEstSavings > 0
               ? `<div class="text-teal-800">Proyección estimada: manteniendo este pedido mensual ahorrarías aprox. <strong class="font-mono">${money(annualEstSavings)}/año</strong>.</div>`
               : ''}
           </div>
@@ -360,24 +452,35 @@
 
         <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
           <div class="flex justify-between text-slate-600">
-            <span>Valor normal repuestos (sin IVA)</span>
-            <span class="font-mono font-semibold">${money(calc.regular_subtotal_without_iva)}</span>
+            <span>Repuestos (sin IVA)</span>
+            <span class="font-mono font-semibold">${money(extras.partsRegularNoIva)}</span>
           </div>
+          ${!extras.isRetailOrService ? `
           <div class="flex justify-between text-emerald-700 font-bold">
             <span>Tu descuento ${esc(calc.tier)} (${calc.discount_pct}%)</span>
-            <span class="font-mono">-${money(calc.discount_amount_without_iva)}</span>
+            <span class="font-mono">-${money(extras.partsDiscountNoIva)}</span>
+          </div>` : ''}
+          ${extras.laborWithIva > 0 ? `
+          <div class="flex justify-between text-indigo-900">
+            <span>Mano de Obra (sin IVA)</span>
+            <span class="font-mono font-semibold">${money(extras.laborNoIva)}</span>
           </div>
+          ${extras.laborDiscountPct > 0 ? `
+          <div class="flex justify-between text-emerald-700 font-bold">
+            <span>Descuento Mano de Obra (${extras.laborDiscountPct}%)</span>
+            <span class="font-mono">-${money(extras.laborDiscountNoIva)}</span>
+          </div>` : ''}` : ''}
           <div class="flex justify-between text-slate-800 font-semibold border-t border-slate-100 pt-1">
-            <span>Subtotal neto con descuento (sin IVA)</span>
-            <span class="font-mono">${money(calc.discounted_subtotal_without_iva)}</span>
+            <span>Subtotal neto (sin IVA)</span>
+            <span class="font-mono">${money(extras.totalNetNoIva)}</span>
           </div>
           <div class="flex justify-between text-slate-600">
             <span>IVA (${Math.round(calc.iva_rate * 100)}%)</span>
-            <span class="font-mono">${money(calc.iva_amount)}</span>
+            <span class="font-mono">${money(extras.totalIva)}</span>
           </div>
           <div class="flex justify-between text-slate-800 font-semibold">
-            <span>Total repuestos (IVA incluido)</span>
-            <span class="font-mono">${money(calc.final_total_with_iva)}</span>
+            <span>${extras.laborWithIva > 0 ? 'Total Repuestos + Mano de Obra (c/IVA)' : 'Total repuestos (IVA incluido)'}</span>
+            <span class="font-mono">${money(extras.totalGoodsAndLaborWithIva)}</span>
           </div>
           <div class="flex justify-between text-slate-600">
             <span>Envío / Courier</span>
@@ -403,7 +506,7 @@
     const cName = document.getElementById('pfName').value || 'Cliente';
     const cShop = document.getElementById('pfShop').value || 'Taller';
     const cDel = document.getElementById('pfDelivery').value;
-    const cType = document.getElementById('pfQuoteType')?.value || 'Mayorista';
+    const cType = extras.cType;
     const cOperator = document.getElementById('pfOperator')?.value || 'Cliente Web';
     const lines = [
       `*TABLETPC (${cType.toUpperCase()}) — PROFORMA ${code}*`,
@@ -411,8 +514,10 @@
       `Cliente: ${cName} (${cShop})`,
       `Entrega: ${cDel}`,
       `Referencias: ${calc.references_count} · Unidades: ${calc.total_units}`,
-      `Categoría simulada: ${calc.tier} (${calc.discount_pct}% desc.)`,
-      `Productos con IVA: ${money(calc.final_total_with_iva)}`,
+      extras.isRetailOrService
+        ? `Repuestos (c/IVA): ${money(extras.partsFinalWithIva)}`
+        : `Categoría simulada: ${calc.tier} (${calc.discount_pct}% desc.) · Productos (c/IVA): ${money(extras.partsFinalWithIva)}`,
+      extras.laborWithIva > 0 ? `Mano de Obra (${extras.laborDesc}): ${money(extras.laborFinalWithIva)} (${extras.laborDiscountPct}% desc.)` : '',
       extras.shippingCost > 0 ? `Envío: ${money(extras.shippingCost)}` : '',
       extras.hasExtendedWarranty ? `Garantía Extendida (1 mes): ${money(extras.extendedWarrantyCost)}` : '',
       `*Total Final: ${money(extras.finalTotalWithExtras)}*`,
@@ -422,7 +527,7 @@
       calc.items.length > 15 ? `...y ${calc.items.length - 15} ítems más en el PDF.` : '',
       '',
       'Transferencias: Alex Barreno (RUC 1720101052001) · Pichincha Aho. 2212782050 / Produbanco Aho. 12000273711.',
-      'Por favor confirmar disponibilidad y condiciones en Sucursal 6 de Diciembre.'
+      'Por favor confirmar disponibilidad y condiciones en Local 6 de Diciembre.'
     ].filter(Boolean);
     return lines.join('\n');
   }
@@ -555,6 +660,7 @@
       const extraTags = [
         `Tipo: ${cType}`,
         `Operario: ${cOperator}`,
+        extras.laborWithIva > 0 ? `Mano de Obra: $${extras.laborFinalWithIva.toFixed(2)} (${extras.laborDiscountPct}% desc.)` : '',
         extras.shippingCost > 0 ? `Envío: $${extras.shippingCost.toFixed(2)}` : '',
         extras.hasExtendedWarranty ? 'Garantía Extendida 1 mes: $10.00' : ''
       ].filter(Boolean).join(' · ');
@@ -624,7 +730,7 @@
     renderProformaPreview();
   });
 
-  ['pfQuoteType', 'pfOperator', 'pfName', 'pfShop', 'pfPhone', 'pfCity', 'pfDocId', 'pfShipping', 'pfExtendedWarranty', 'pfNotes'].forEach(id => {
+  ['pfQuoteType', 'pfOperator', 'pfName', 'pfShop', 'pfPhone', 'pfCity', 'pfDocId', 'pfShipping', 'pfLaborDesc', 'pfLaborAmount', 'pfLaborDiscountPct', 'pfExtendedWarranty', 'pfNotes'].forEach(id => {
     document.getElementById(id).addEventListener('input', renderProformaPreview);
     document.getElementById(id).addEventListener('change', renderProformaPreview);
   });
