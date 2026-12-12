@@ -18,6 +18,11 @@ body {
   page-break-inside: avoid;
 }
 
+.tp-proforma-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
 .tp-proforma-table thead {
   display: table-header-group;
 }
@@ -29,13 +34,20 @@ body {
 
 /* Compact A4 PDF export mode (applies during html2pdf capture) */
 .tp-pdf-exporting {
-  width: 194mm !important;
-  max-width: 194mm !important;
+  width: 710px !important;
+  max-width: 710px !important;
+  margin: 0 auto !important;
   padding: 6px 8px !important;
+  box-sizing: border-box !important;
   border: none !important;
   border-radius: 0 !important;
   font-size: 10px !important;
   line-height: 1.25 !important;
+  background: #ffffff !important;
+}
+
+.tp-pdf-exporting * {
+  box-sizing: border-box !important;
 }
 
 .tp-pdf-exporting > * + * {
@@ -46,60 +58,100 @@ body {
   display: none !important;
 }
 
+.tp-pdf-exporting .tp-proforma-table {
+  table-layout: fixed !important;
+  width: 100% !important;
+}
+
+.tp-pdf-exporting .tp-proforma-table th,
+.tp-pdf-exporting .tp-proforma-table td {
+  padding: 4px 5px !important;
+  font-size: 9px !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+
 .tp-pdf-exporting [data-component="SavingsHero"],
 .tp-pdf-exporting [data-component="MembershipProgress"],
 .tp-pdf-exporting [data-component="NextBenefitOpportunity"],
 .tp-pdf-exporting [data-component="PaymentMethods"],
 .tp-pdf-exporting [data-component="TrustCenter"],
-.tp-pdf-exporting [data-component="BrandShowcase"] {
-  padding: 7px 9px !important;
-}
-
+.tp-pdf-exporting [data-component="BrandShowcase"],
 .tp-pdf-exporting #pfPreviewClientBox,
 .tp-pdf-exporting #pfPreviewTotalsBox {
-  padding: 7px 9px !important;
-}
-
-.tp-pdf-exporting .tp-proforma-table th,
-.tp-pdf-exporting .tp-proforma-table td {
-  padding: 4px 6px !important;
-  font-size: 9.5px !important;
+  padding: 6px 8px !important;
 }
 
 @page {
   size: A4 portrait;
-  margin: 7mm;
+  margin: 8mm;
 }
 
 @media print {
   .no-print { display: none !important; }
-  body {
+  html, body {
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
   #modalProforma {
     position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
     background: #ffffff !important;
     padding: 0 !important;
     display: block !important;
+    overflow: visible !important;
   }
   #modalProforma > div {
     box-shadow: none !important;
+    width: 100% !important;
     max-width: 100% !important;
     max-height: none !important;
+    height: auto !important;
+    display: block !important;
+    overflow: visible !important;
     border: none !important;
+    border-radius: 0 !important;
+  }
+  #modalProforma .overflow-y-auto {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
   }
   #printableProformaArea {
+    width: 100% !important;
+    max-width: 194mm !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
     border: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
   }
   #printableProformaArea > * + * {
     margin-top: 6px !important;
   }
+  #printableProformaArea .sm\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  #printableProformaArea .sm\:grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  #printableProformaArea .tp-proforma-table {
+    table-layout: fixed !important;
+    width: 100% !important;
+  }
   #printableProformaArea .tp-proforma-table th,
   #printableProformaArea .tp-proforma-table td {
-    padding: 4px 6px !important;
-    font-size: 9.5px !important;
+    padding: 4px 5px !important;
+    font-size: 9px !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
   }
 }

@@ -799,10 +799,10 @@
     el.classList.add('tp-pdf-exporting');
     try {
       const worker = window.html2pdf().set({
-        margin: [6, 7, 7, 7],
+        margin: [8, 8, 8, 8],
         filename: `${code}.pdf`,
         image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, windowWidth: 794 },
+        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 740 },
         pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       }).from(el);
