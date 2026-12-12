@@ -283,6 +283,7 @@
     const cDoc = document.getElementById('pfDocId').value || 'Consumidor / Sin RUC';
     const cDel = document.getElementById('pfDelivery').value;
     const cType = document.getElementById('pfQuoteType')?.value || 'Mayorista';
+    const cOperator = document.getElementById('pfOperator')?.value || 'Cliente Web';
     const cNotes = document.getElementById('pfNotes').value.trim();
 
     const titleEl = document.getElementById('pfPreviewTitle');
@@ -302,6 +303,7 @@
 
     document.getElementById('pfPreviewClientBox').innerHTML = `
       <div><strong>Tipo:</strong> ${esc(cType)}</div>
+      <div><strong>Cotizado por:</strong> ${esc(cOperator)}</div>
       <div><strong>Cliente:</strong> ${esc(cName)}</div>
       <div><strong>Taller / Negocio:</strong> ${esc(cShop)}</div>
       <div><strong>Teléfono:</strong> ${esc(cPhone)}</div>
@@ -402,8 +404,10 @@
     const cShop = document.getElementById('pfShop').value || 'Taller';
     const cDel = document.getElementById('pfDelivery').value;
     const cType = document.getElementById('pfQuoteType')?.value || 'Mayorista';
+    const cOperator = document.getElementById('pfOperator')?.value || 'Cliente Web';
     const lines = [
       `*TABLETPC (${cType.toUpperCase()}) — PROFORMA ${code}*`,
+      `Cotizado por: ${cOperator}`,
       `Cliente: ${cName} (${cShop})`,
       `Entrega: ${cDel}`,
       `Referencias: ${calc.references_count} · Unidades: ${calc.total_units}`,
@@ -547,8 +551,10 @@
       const extras = getProformaExtras(getCartCalc());
       const baseNotes = document.getElementById('pfNotes').value.trim();
       const cType = document.getElementById('pfQuoteType')?.value || 'Mayorista';
+      const cOperator = document.getElementById('pfOperator')?.value || 'Cliente Web';
       const extraTags = [
         `Tipo: ${cType}`,
+        `Operario: ${cOperator}`,
         extras.shippingCost > 0 ? `Envío: $${extras.shippingCost.toFixed(2)}` : '',
         extras.hasExtendedWarranty ? 'Garantía Extendida 1 mes: $10.00' : ''
       ].filter(Boolean).join(' · ');
@@ -608,7 +614,16 @@
     renderProformaPreview();
   });
 
-  ['pfQuoteType', 'pfName', 'pfShop', 'pfPhone', 'pfCity', 'pfDocId', 'pfShipping', 'pfExtendedWarranty', 'pfNotes'].forEach(id => {
+  const savedOperator = localStorage.getItem('tabletpc_pro_operator');
+  if (savedOperator && document.getElementById('pfOperator')) {
+    document.getElementById('pfOperator').value = savedOperator;
+  }
+  document.getElementById('pfOperator')?.addEventListener('change', (e) => {
+    localStorage.setItem('tabletpc_pro_operator', e.target.value);
+    renderProformaPreview();
+  });
+
+  ['pfQuoteType', 'pfOperator', 'pfName', 'pfShop', 'pfPhone', 'pfCity', 'pfDocId', 'pfShipping', 'pfExtendedWarranty', 'pfNotes'].forEach(id => {
     document.getElementById(id).addEventListener('input', renderProformaPreview);
     document.getElementById(id).addEventListener('change', renderProformaPreview);
   });
