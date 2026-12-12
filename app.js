@@ -484,6 +484,8 @@
       : ProformaUI.renderNextBenefitOpportunity(calc);
     document.getElementById('pfCtaMount').innerHTML = ProformaUI.renderConfirmOrderCTA('096 337 5201');
     document.getElementById('pfPaymentTrustMount').innerHTML = ProformaUI.renderPaymentAndTrustCenter(extras.hasExtendedWarranty);
+    const brandsMount = document.getElementById('pfBrandsMount');
+    if (brandsMount) brandsMount.innerHTML = ProformaUI.renderBrandShowcase({ compact: true });
 
     return { code, calc, extras, validity };
   }
@@ -525,7 +527,12 @@
   document.getElementById('searchInput').addEventListener('input', (e) => {
     state.query = e.target.value;
     state.page = 0;
-    renderResults();
+    const portalBrandsStrip = document.getElementById('portalBrandsStrip');
+  if (portalBrandsStrip && ProformaUI?.renderBrandShowcase) {
+    portalBrandsStrip.innerHTML = ProformaUI.renderBrandShowcase({ compact: false });
+  }
+
+  renderResults();
 
     const dd = document.getElementById('autocompleteDropdown');
     const sug = searchIndex.autocomplete(state.query, 6);
@@ -549,7 +556,12 @@
     state.query = btn.dataset.sugSku;
     state.page = 0;
     document.getElementById('autocompleteDropdown').classList.add('hidden');
-    renderResults();
+    const portalBrandsStrip = document.getElementById('portalBrandsStrip');
+  if (portalBrandsStrip && ProformaUI?.renderBrandShowcase) {
+    portalBrandsStrip.innerHTML = ProformaUI.renderBrandShowcase({ compact: false });
+  }
+
+  renderResults();
   });
 
   ['filterCategory', 'filterBrand', 'filterTech', 'sortOrder'].forEach(id => {
@@ -559,7 +571,12 @@
       if (id === 'filterTech') state.technology = e.target.value;
       if (id === 'sortOrder') state.sort = e.target.value;
       state.page = 0;
-      renderResults();
+      const portalBrandsStrip = document.getElementById('portalBrandsStrip');
+  if (portalBrandsStrip && ProformaUI?.renderBrandShowcase) {
+    portalBrandsStrip.innerHTML = ProformaUI.renderBrandShowcase({ compact: false });
+  }
+
+  renderResults();
     });
   });
 
@@ -567,14 +584,24 @@
     state.view = 'compact';
     document.getElementById('btnViewCompact').className = 'px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white transition';
     document.getElementById('btnViewCards').className = 'px-3 py-1.5 rounded-lg font-bold text-slate-600 hover:text-slate-900 transition';
-    renderResults();
+    const portalBrandsStrip = document.getElementById('portalBrandsStrip');
+  if (portalBrandsStrip && ProformaUI?.renderBrandShowcase) {
+    portalBrandsStrip.innerHTML = ProformaUI.renderBrandShowcase({ compact: false });
+  }
+
+  renderResults();
   });
 
   document.getElementById('btnViewCards').addEventListener('click', () => {
     state.view = 'cards';
     document.getElementById('btnViewCards').className = 'px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white transition';
     document.getElementById('btnViewCompact').className = 'px-3 py-1.5 rounded-lg font-bold text-slate-600 hover:text-slate-900 transition';
-    renderResults();
+    const portalBrandsStrip = document.getElementById('portalBrandsStrip');
+  if (portalBrandsStrip && ProformaUI?.renderBrandShowcase) {
+    portalBrandsStrip.innerHTML = ProformaUI.renderBrandShowcase({ compact: false });
+  }
+
+  renderResults();
   });
 
   document.getElementById('btnPrevPage').addEventListener('click', () => { state.page--; renderResults(); });
@@ -871,6 +898,11 @@
     const msg = `Hola Sucursal 6 de Diciembre, solicito negociación especial de Distribuidor para un pedido mayorista de ${money(calc.regular_subtotal_without_iva)} sin IVA (${calc.total_units} unidades).`;
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   });
+
+  const portalBrandsStrip = document.getElementById('portalBrandsStrip');
+  if (portalBrandsStrip && ProformaUI?.renderBrandShowcase) {
+    portalBrandsStrip.innerHTML = ProformaUI.renderBrandShowcase({ compact: false });
+  }
 
   renderResults();
   renderCart();

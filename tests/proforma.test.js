@@ -72,6 +72,13 @@ test('QuoteValidity, CTA, Payment/Trust, PostProforma & Privacy-safe Analytics',
   assert.match(trustHtml, /12000273711/);
   assert.match(trustHtml, /Garantía Extendida 1 mes/);
 
+  const brandsHtml = ProformaUI.renderBrandShowcase({ compact: true });
+  assert.match(brandsHtml, /HUNLUV/);
+  assert.match(brandsHtml, /DEJI/);
+  assert.match(brandsHtml, /FORWARD/);
+  assert.match(brandsHtml, /SUNSHINE/);
+  assert.match(brandsHtml, /<svg/);
+
   const postHtml = ProformaUI.renderPostProformaSuccess({
     code: 'PRO-20261212-702',
     totalWithExtras: 338.10,
