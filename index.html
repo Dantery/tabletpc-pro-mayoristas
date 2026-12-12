@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TABLETPC PRO | Portal Mayorista de Repuestos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
@@ -262,9 +265,12 @@
           </div>
         </form>
 
+        <!-- Post-Proforma Success View -->
+        <div id="pfPostSuccessMount" class="hidden"></div>
+
         <!-- Printable Proforma Preview -->
         <div id="printableProformaArea" class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-          <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3">
+          <div class="tp-avoid-break flex justify-between items-start border-b-2 border-slate-900 pb-3">
             <div>
               <div id="pfPreviewTitle" class="text-lg font-black text-slate-900">TABLETPC <span class="text-teal-600">PRO</span> MAYORISTAS <span class="text-xs font-bold text-slate-400">· TabletPc.ec</span></div>
               <p class="text-[11px] text-slate-600">Titular: Alex Fabián Barreno · RUC: 1720101052001 · alexx8846@hotmail.com</p>
@@ -280,9 +286,13 @@
             </div>
           </div>
 
-          <div id="pfPreviewClientBox" class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 text-[11px]"></div>
+          <div id="pfValidityMount"></div>
 
-          <table class="w-full text-left border-collapse text-[11px]">
+          <div id="pfPreviewClientBox" class="tp-avoid-break grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 text-[11px]"></div>
+
+          <div id="pfMembershipMount"></div>
+
+          <table class="tp-proforma-table w-full text-left border-collapse text-[11px]">
             <thead>
               <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
                 <th class="p-2">SKU</th>
@@ -299,29 +309,14 @@
 
           <div id="pfPreviewTotalsBox" class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs"></div>
 
-          <!-- Datos de Transferencia y Garantías -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[10px] leading-relaxed">
-            <div class="bg-sky-50/70 border border-sky-200 rounded-lg p-3 space-y-1">
-              <div class="font-extrabold text-sky-900 uppercase tracking-wide">Datos para Transferencia y Pagos</div>
-              <div><strong>Titular:</strong> Alex Fabián Barreno · <strong>RUC:</strong> 1720101052001</div>
-              <div><strong>Banco Pichincha (Ahorros):</strong> <span class="font-mono font-bold">2212782050</span></div>
-              <div><strong>Produbanco (Ahorros):</strong> <span class="font-mono font-bold">12000273711</span></div>
-              <div><strong>Tarjeta de Crédito:</strong> Solicitar link de pago por <strong>Payphone</strong> (+ recargo)</div>
-              <div><strong>Comprobantes:</strong> Enviar al WhatsApp <a href="https://wa.me/593963375201" target="_blank" rel="noopener" class="text-sky-700 font-bold underline">096 337 5201</a> o <span class="font-mono">alexx8846@hotmail.com</span></div>
-            </div>
+          <div id="pfOpportunityMount"></div>
 
-            <div class="bg-amber-50/70 border border-amber-200 rounded-lg p-3 space-y-1">
-              <div class="font-extrabold text-amber-900 uppercase tracking-wide">Políticas de Garantía</div>
-              <div><strong>Repuestos (Estándar):</strong> Probar antes de instalar. Debe conservar sellos, plásticos protectores intactos y no presentar daños físicos, humedad ni pegamento.</div>
-              <div><strong>Envíos a Provincias (48 horas):</strong> Garantía de 48 horas desde la recepción con <strong>registro y validación obligatoria en video</strong>, manteniendo la integridad de sellos y plásticos protectores.</div>
-              <div><strong>Envíos por Garantía:</strong> El envío de retorno hacia nuestra sucursal es responsabilidad del cliente; el envío de retorno al cumplirse la garantía aprobada corre por cuenta de TabletPc.ec.</div>
-              <div><strong>Garantía Extendida (+$10.00 / 1 mes):</strong> Cobertura ampliada de 1 mes adicional sobre el funcionamiento del repuesto/servicio (no cubre golpes, trizaduras ni humedad).</div>
-              <div id="pfWarrantySelectedBadge" class="hidden mt-1 px-2 py-0.5 bg-amber-200/80 text-amber-950 font-bold rounded inline-block">✓ Garantía Extendida 1 mes ($10.00) incluida en esta proforma</div>
-            </div>
-          </div>
+          <div id="pfCtaMount"></div>
+
+          <div id="pfPaymentTrustMount"></div>
 
           <!-- Sucursales Google Maps -->
-          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[10px] text-slate-600">
+          <div class="tp-avoid-break bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[10px] text-slate-600">
             <div class="font-bold text-slate-800 mb-1">Nuestras Sucursales en Quito (Google Maps):</div>
             <div class="flex flex-wrap gap-x-3 gap-y-1">
               <a href="https://maps.app.goo.gl/BnXMqjVSp2ki1HEf6" target="_blank" rel="noopener" class="text-teal-700 underline font-semibold">Local 6 de Diciembre</a>
@@ -333,7 +328,7 @@
             </div>
           </div>
 
-          <p class="text-[10px] text-slate-400 leading-relaxed border-t border-slate-100 pt-2">
+          <p class="tp-avoid-break text-[10px] text-slate-400 leading-relaxed border-t border-slate-100 pt-2">
             <strong>Condiciones comerciales:</strong> Esta proforma es una cotización referencial y no constituye factura, venta confirmada, reserva de inventario ni ingreso de caja. Precios, descuentos, costo de envío y existencias sujetos a confirmación por parte de Sucursal 6 de Diciembre (096 337 5201). Vigencia: 48 horas.
           </p>
         </div>
@@ -356,6 +351,7 @@
   <script src="catalog.js"></script>
   <script src="searchEngine.js"></script>
   <script src="pricingEngine.js"></script>
+  <script src="proformaComponents.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
