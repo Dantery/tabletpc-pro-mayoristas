@@ -8,9 +8,12 @@
   const PAGE_SIZE = 24;
   let currentIdempotencyKey = null;
   let currentProformaCode = null;
+  let currentIssuedAtMs = null;
+  let currentQuotePersisted = false;
 
   const Search = window.TabletPCSearchEngine;
   const Pricing = window.TabletPCPricingEngine;
+  const ProformaUI = window.TabletPCProformaUI;
   const CATALOG = Array.isArray(window.MASTER_CATALOG) ? window.MASTER_CATALOG : [];
 
   const money = (n) => `$${Number(n || 0).toFixed(2)}`;
@@ -337,12 +340,14 @@
     const laborPctLabel = document.getElementById('pfLaborDiscountLabel');
     if (laborPctLabel) laborPctLabel.textContent = `${extras.laborDiscountPct}%`;
 
+    if (!currentIssuedAtMs) currentIssuedAtMs = Date.now();
     if (!currentProformaCode) {
-      currentProformaCode = `PRO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(100 + Math.random() * 900))}`;
+      currentProformaCode = `PRO-${ProformaUI.getGuayaquilDateStamp(new Date(currentIssuedAtMs))}-${String(Math.floor(100 + Math.random() * 900))}`;
     }
     const code = currentProformaCode;
+    const validity = ProformaUI.computeQuoteValidity(currentIssuedAtMs, 48);
     document.getElementById('pfPreviewCode').textContent = code;
-    document.getElementById('pfPreviewDates').textContent = `Emisión: ${new Date().toLocaleDateString('es-EC')} · Vigencia: 48 horas`;
+    document.getElementById('pfPreviewDates').textContent = `Emisión: ${validity.issuedLabel} · Vigencia: 48h (EC)`;
 
     const cName = document.getElementById('pfName').value || 'Por completar';
     const cShop = document.getElementById('pfShop').value || 'Por completar';
@@ -416,45 +421,16 @@
     const badge = document.getElementById('pfWarrantySelectedBadge');
     if (badge) badge.classList.toggle('hidden', !extras.hasExtendedWarranty);
 
-    const regularCombinedWithIva = Math.round((extras.partsRegularWithIva + extras.laborWithIva) * 100) / 100;
-    const annualEstSavings = Math.round(extras.totalSavingsWithIva * 12 * 100) / 100;
-    const nextTierHint = extras.isRetailOrService
-      ? (extras.laborWithIva > 0
-          ? `Descuento aplicado en Mano de Obra: <strong>${extras.laborDiscountPct}%</strong> (Ahorro: <strong>${money(extras.laborSavingsWithIva)}</strong>).`
-          : 'Ingresa el valor de Mano de Obra arriba para aplicar un descuento de hasta 50%.')
-      : (calc.next_tier
-          ? `Agrega <strong>${money(calc.amount_to_next_tier)}</strong> s/IVA para subir a <strong>${esc(calc.next_tier)} (${calc.next_tier_discount_pct}% OFF)</strong>.`
-          : '¡Alcanzaste el nivel máximo automático <strong>Diamond (9% OFF)</strong>!');
+    document.getElementById('pfValidityMount').innerHTML = ProformaUI.renderQuoteValidity(validity, currentQuotePersisted);
+    document.getElementById('pfMembershipMount').innerHTML = extras.isRetailOrService
+      ? ''
+      : ProformaUI.renderMembershipProgress(calc, Pricing.DEFAULT_TIERS);
 
     document.getElementById('pfPreviewTotalsBox').innerHTML = `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch text-left">
-        <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-3.5 flex flex-col justify-between space-y-2">
-          <div class="space-y-1.5">
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wide">
-              ${extras.isRetailOrService
-                ? (extras.laborDiscountPct > 0 ? `Cliente Especial · ${extras.laborDiscountPct}% OFF Mano de Obra` : `${esc(cType)} · Respaldo TabletPc.ec`)
-                : (calc.discount_pct > 0 ? `Nivel ${esc(calc.tier)} · ${calc.discount_pct}% OFF aplicado` : `Nivel ${esc(calc.tier)} · Tarifa Mayorista`)}
-            </div>
-            <div class="text-sm font-black text-emerald-950">
-              ${extras.totalSavingsWithIva > 0
-                ? `¡Estás ahorrando <span class="text-emerald-700 font-mono text-base">${money(extras.totalSavingsWithIva)}</span> en esta proforma!`
-                : (extras.isRetailOrService
-                    ? 'Incluye garantía técnica y respaldo oficial en Av. 6 de Diciembre.'
-                    : 'Suma $250 s/IVA para activar tu primer descuento mayorista (Bronze 2%)')}
-            </div>
-            ${extras.totalSavingsWithIva > 0
-              ? `<div class="text-[11px] text-emerald-900">Valor normal con IVA: <span class="line-through text-slate-500 font-mono">${money(regularCombinedWithIva)}</span> → Solo pagas <strong class="font-mono">${money(extras.totalGoodsAndLaborWithIva)}</strong>.</div>`
-              : ''}
-          </div>
-          <div class="pt-2 border-t border-emerald-200/80 space-y-1 text-[10px] text-emerald-900">
-            <div>${nextTierHint}</div>
-            ${!extras.isRetailOrService && annualEstSavings > 0
-              ? `<div class="text-teal-800">Proyección estimada: manteniendo este pedido mensual ahorrarías aprox. <strong class="font-mono">${money(annualEstSavings)}/año</strong>.</div>`
-              : ''}
-          </div>
-        </div>
+        ${ProformaUI.renderSavingsHero(calc, extras)}
 
-        <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
+        <div class="tp-avoid-break bg-white border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
           <div class="flex justify-between text-slate-600">
             <span>Repuestos (sin IVA)</span>
             <span class="font-mono font-semibold">${money(extras.partsRegularNoIva)}</span>
@@ -502,7 +478,14 @@
         </div>
       </div>
     `;
-    return { code, calc, extras };
+
+    document.getElementById('pfOpportunityMount').innerHTML = extras.isRetailOrService
+      ? ''
+      : ProformaUI.renderNextBenefitOpportunity(calc);
+    document.getElementById('pfCtaMount').innerHTML = ProformaUI.renderConfirmOrderCTA('096 337 5201');
+    document.getElementById('pfPaymentTrustMount').innerHTML = ProformaUI.renderPaymentAndTrustCenter(extras.hasExtendedWarranty);
+
+    return { code, calc, extras, validity };
   }
 
   function buildWhatsAppSummary(code, calc) {
@@ -696,7 +679,28 @@
       const data = await res.json();
       if (data.success && data.quote?.quote_number) {
         currentProformaCode = data.quote.quote_number;
+        currentQuotePersisted = true;
         document.getElementById('pfPreviewCode').textContent = currentProformaCode;
+        const calc = getCartCalc();
+        const extras = getProformaExtras(calc);
+        const validity = ProformaUI.computeQuoteValidity(currentIssuedAtMs || Date.now(), 48);
+        ProformaUI.trackAnalyticsEvent('quote_generated', {
+          tier: calc.tier,
+          references_count: calc.references_count,
+          total_with_iva: extras.finalTotalWithExtras
+        });
+        const postEl = document.getElementById('pfPostSuccessMount');
+        if (postEl) {
+          postEl.innerHTML = ProformaUI.renderPostProformaSuccess({
+            code: currentProformaCode,
+            totalWithExtras: extras.finalTotalWithExtras,
+            savingsWithIva: extras.totalSavingsWithIva,
+            tierLabel: extras.isRetailOrService ? extras.cType : `${calc.tier} (${calc.discount_pct}%)`,
+            validityLabel: validity.expiresLabel
+          });
+          postEl.classList.remove('hidden');
+        }
+        renderProformaPreview();
         if (!data.deduplicated) {
           showToast(`Proforma ${data.quote.quote_number} registrada en Hunluv Operaciones.`);
         }
@@ -715,8 +719,16 @@
   document.getElementById('btnOpenProformaModal').addEventListener('click', () => {
     if (state.cart.size === 0) return showToast('Agrega al menos un repuesto al pedido primero.', true);
     currentIdempotencyKey = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    currentProformaCode = `PRO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(100 + Math.random() * 900))}`;
-    renderProformaPreview();
+    currentIssuedAtMs = Date.now();
+    currentQuotePersisted = false;
+    currentProformaCode = `PRO-${ProformaUI.getGuayaquilDateStamp(new Date(currentIssuedAtMs))}-${String(Math.floor(100 + Math.random() * 900))}`;
+    document.getElementById('pfPostSuccessMount')?.classList.add('hidden');
+    const preview = renderProformaPreview();
+    ProformaUI.trackAnalyticsEvent('quote_preview', {
+      tier: preview.calc.tier,
+      references_count: preview.calc.references_count,
+      total_with_iva: preview.extras.finalTotalWithExtras
+    });
     document.getElementById('modalProforma').classList.remove('hidden');
   });
 
@@ -754,22 +766,43 @@
     window.print();
   });
 
-  document.getElementById('btnDownloadProformaPdf').addEventListener('click', async () => {
+  async function downloadProformaPdf() {
     await syncQuoteToRenderIfConfigured(true);
     const el = document.getElementById('printableProformaArea');
     const code = document.getElementById('pfPreviewCode').textContent || 'Proforma';
+    const calc = getCartCalc();
+    ProformaUI.trackAnalyticsEvent('quote_downloaded', {
+      tier: calc.tier,
+      references_count: calc.references_count,
+      total_with_iva: calc.final_total_with_iva
+    });
     if (typeof window.html2pdf === 'function') {
       window.html2pdf().set({
-        margin: 8,
+        margin: [8, 8, 10, 8],
         filename: `${code}.pdf`,
         image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2 },
+        html2canvas: { scale: 2, useCORS: true },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       }).from(el).save();
     } else {
       window.print();
     }
-  });
+  }
+
+  function returnToCatalogForNextTier() {
+    const calc = getCartCalc();
+    ProformaUI.trackAnalyticsEvent('next_tier_clicked', {
+      tier: calc.tier,
+      references_count: calc.references_count,
+      total_with_iva: calc.final_total_with_iva
+    });
+    closeProforma();
+    document.getElementById('searchInput')?.focus();
+    showToast('Carrito conservado. Agrega más productos para mejorar tu beneficio.');
+  }
+
+  document.getElementById('btnDownloadProformaPdf').addEventListener('click', downloadProformaPdf);
 
   document.getElementById('btnCopyProformaSummary').addEventListener('click', async () => {
     await syncQuoteToRenderIfConfigured(false);
@@ -781,8 +814,56 @@
   document.getElementById('btnShareProformaWa').addEventListener('click', async () => {
     await syncQuoteToRenderIfConfigured(true);
     const code = document.getElementById('pfPreviewCode').textContent;
-    const msg = buildWhatsAppSummary(code, getCartCalc());
+    const calc = getCartCalc();
+    ProformaUI.trackAnalyticsEvent('whatsapp_clicked', {
+      tier: calc.tier,
+      references_count: calc.references_count,
+      total_with_iva: calc.final_total_with_iva
+    });
+    const msg = buildWhatsAppSummary(code, calc);
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  });
+
+  document.getElementById('modalProforma').addEventListener('click', (e) => {
+    const copyBankBtn = e.target.closest('[data-copy-bank]');
+    if (copyBankBtn) {
+      navigator.clipboard.writeText(copyBankBtn.dataset.copyBank).then(() => showToast('Cuenta bancaria copiada al portapapeles.'));
+      return;
+    }
+    if (e.target.closest('#btnExploreNextTier') || e.target.closest('[data-cta-action="improve-tier"]')) {
+      returnToCatalogForNextTier();
+      return;
+    }
+    if (e.target.closest('[data-cta-action="confirm-wa"]')) {
+      document.getElementById('btnShareProformaWa').click();
+      return;
+    }
+    if (e.target.closest('[data-cta-action="download-pdf"]')) {
+      downloadProformaPdf();
+      return;
+    }
+    const postBtn = e.target.closest('[data-post-action]');
+    if (!postBtn) return;
+    const action = postBtn.dataset.postAction;
+    if (action === 'wa') document.getElementById('btnShareProformaWa').click();
+    else if (action === 'pdf') downloadProformaPdf();
+    else if (action === 'improve' || action === 'continue') returnToCatalogForNextTier();
+    else if (action === 'edit') document.getElementById('pfPostSuccessMount')?.classList.add('hidden');
+    else if (action === 'copy') document.getElementById('btnCopyProformaSummary').click();
+    else if (action === 'duplicate') {
+      currentIdempotencyKey = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      currentIssuedAtMs = Date.now();
+      currentQuotePersisted = false;
+      currentProformaCode = `PRO-${ProformaUI.getGuayaquilDateStamp(new Date(currentIssuedAtMs))}-${String(Math.floor(100 + Math.random() * 900))}`;
+      document.getElementById('pfPostSuccessMount')?.classList.add('hidden');
+      ProformaUI.trackAnalyticsEvent('quote_duplicated', {
+        tier: getCartCalc().tier,
+        references_count: state.cart.size,
+        total_with_iva: getCartCalc().final_total_with_iva
+      });
+      renderProformaPreview();
+      showToast('Cotización duplicada con nuevo código. Puedes editarla y registrarla.');
+    }
   });
 
   document.getElementById('btnRequestDistributor').addEventListener('click', () => {
