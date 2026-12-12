@@ -37,7 +37,8 @@
   }
 
   function resolveTier(regularSubtotalWithoutIva, tiers = DEFAULT_TIERS) {
-    const sorted = [...tiers].sort((a, b) => a.minWithoutIva - b.minWithoutIva);
+    const sourceTiers = Array.isArray(tiers) && tiers.length > 0 ? tiers : DEFAULT_TIERS;
+    const sorted = [...sourceTiers].sort((a, b) => a.minWithoutIva - b.minWithoutIva);
     let current = sorted[0];
     for (const t of sorted) {
       if (regularSubtotalWithoutIva + 1e-8 >= t.minWithoutIva) {

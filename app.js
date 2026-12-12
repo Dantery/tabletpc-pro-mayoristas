@@ -447,11 +447,19 @@
     document.getElementById('modalBenefits').classList.add('hidden');
   });
 
-  async function syncQuoteToRenderIfConfigured() {
+  async function syncQuoteToRenderIfConfigured(requireContact = false) {
     if (!API_BASE) return null;
-    const cName = document.getElementById('pfName').value.trim();
-    const cPhone = document.getElementById('pfPhone').value.trim();
-    if (!cName || !cPhone) return null;
+    const nameEl = document.getElementById('pfName');
+    const phoneEl = document.getElementById('pfPhone');
+    const cName = nameEl.value.trim();
+    const cPhone = phoneEl.value.trim();
+    if (!cName || !cPhone) {
+      if (requireContact) {
+        showToast('Completa Nombre y Teléfono para registrar la proforma en Hunluv Operaciones.', true);
+        (!cName ? nameEl : phoneEl).focus();
+      }
+      return null;
+    }
 
     if (!currentIdempotencyKey) {
       currentIdempotencyKey = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -495,10 +503,17 @@
       const data = await res.json();
       if (data.success && data.quote?.quote_number) {
         document.getElementById('pfPreviewCode').textContent = data.quote.quote_number;
+        if (!data.deduplicated) {
+          showToast(`Proforma ${data.quote.quote_number} registrada en Hunluv Operaciones.`);
+        }
         return data.quote;
+      }
+      if (data.error) {
+        showToast(`No se pudo registrar en sistema: ${data.error}`, true);
       }
     } catch (err) {
       console.warn('[TABLETPC PRO] API Render temporalmente no disponible; usando proforma local:', err.message);
+      showToast('No se pudo conectar con Hunluv Operaciones; usando proforma local.', true);
     }
     return null;
   }
@@ -525,10 +540,18 @@
   const closeProforma = () => document.getElementById('modalProforma').classList.add('hidden');
   document.getElementById('btnCloseProformaModal').addEventListener('click', closeProforma);
   document.getElementById('btnModifyOrder').addEventListener('click', closeProforma);
-  document.getElementById('btnPrintProforma').addEventListener('click', () => window.print());
+
+  document.getElementById('btnSaveProformaOnly').addEventListener('click', async () => {
+    await syncQuoteToRenderIfConfigured(true);
+  });
+
+  document.getElementById('btnPrintProforma').addEventListener('click', async () => {
+    await syncQuoteToRenderIfConfigured(false);
+    window.print();
+  });
 
   document.getElementById('btnDownloadProformaPdf').addEventListener('click', async () => {
-    await syncQuoteToRenderIfConfigured();
+    await syncQuoteToRenderIfConfigured(true);
     const el = document.getElementById('printableProformaArea');
     const code = document.getElementById('pfPreviewCode').textContent || 'Proforma';
     if (typeof window.html2pdf === 'function') {
@@ -544,14 +567,15 @@
     }
   });
 
-  document.getElementById('btnCopyProformaSummary').addEventListener('click', () => {
+  document.getElementById('btnCopyProformaSummary').addEventListener('click', async () => {
+    await syncQuoteToRenderIfConfigured(false);
     const code = document.getElementById('pfPreviewCode').textContent;
     const msg = buildWhatsAppSummary(code, getCartCalc());
     navigator.clipboard.writeText(msg).then(() => showToast('Resumen copiado al portapapeles.'));
   });
 
   document.getElementById('btnShareProformaWa').addEventListener('click', async () => {
-    await syncQuoteToRenderIfConfigured();
+    await syncQuoteToRenderIfConfigured(true);
     const code = document.getElementById('pfPreviewCode').textContent;
     const msg = buildWhatsAppSummary(code, getCartCalc());
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
