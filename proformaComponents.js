@@ -10,13 +10,13 @@
   const GUAYAQUIL_TZ = 'America/Guayaquil';
 
   const TIER_STYLES = {
-    Basic: { badge: 'bg-slate-700 text-white', border: 'border-slate-300', accent: 'text-slate-700', bar: 'bg-slate-600' },
-    Bronze: { badge: 'bg-amber-700 text-white', border: 'border-amber-300', accent: 'text-amber-800', bar: 'bg-amber-600' },
-    Silver: { badge: 'bg-slate-500 text-white', border: 'border-slate-300', accent: 'text-slate-700', bar: 'bg-slate-500' },
-    Gold: { badge: 'bg-yellow-600 text-white', border: 'border-yellow-400', accent: 'text-yellow-800', bar: 'bg-yellow-500' },
-    Platinum: { badge: 'bg-blue-600 text-white', border: 'border-blue-300', accent: 'text-blue-800', bar: 'bg-blue-600' },
-    Diamond: { badge: 'bg-emerald-600 text-white', border: 'border-emerald-300', accent: 'text-emerald-800', bar: 'bg-emerald-600' },
-    Distribuidor: { badge: 'bg-slate-900 text-amber-300 border border-amber-500', border: 'border-amber-400', accent: 'text-slate-900', bar: 'bg-amber-500' }
+    Basic: { badge: 'bg-slate-700 text-white', border: 'border-slate-300', accent: 'text-slate-700', bar: 'bg-slate-600', hex: '#475569' },
+    Bronze: { badge: 'bg-amber-700 text-white', border: 'border-amber-300', accent: 'text-amber-800', bar: 'bg-amber-600', hex: '#B45309' },
+    Silver: { badge: 'bg-slate-600 text-white', border: 'border-slate-300', accent: 'text-slate-700', bar: 'bg-slate-600', hex: '#475569' },
+    Gold: { badge: 'bg-yellow-600 text-white', border: 'border-yellow-400', accent: 'text-yellow-800', bar: 'bg-yellow-500', hex: '#B8860B' },
+    Platinum: { badge: 'bg-blue-600 text-white', border: 'border-blue-300', accent: 'text-blue-800', bar: 'bg-blue-600', hex: '#2563EB' },
+    Diamond: { badge: 'bg-emerald-600 text-white', border: 'border-emerald-300', accent: 'text-emerald-800', bar: 'bg-emerald-600', hex: '#059669' },
+    Distribuidor: { badge: 'bg-slate-900 text-amber-300 border border-amber-500', border: 'border-amber-400', accent: 'text-slate-900', bar: 'bg-amber-500', hex: '#0F172A' }
   };
 
   function esc(v) {
@@ -144,8 +144,8 @@
           <span class="font-bold text-slate-900">Escala Comercial Aplicada: <span class="${style.accent}">${esc(calc.tier)} (${calc.discount_pct}%)</span></span>
           <span class="font-mono text-slate-600">${calc.next_tier ? `Siguiente: ${esc(calc.next_tier)} (${calc.next_tier_discount_pct}%)` : 'Nivel máximo automático (Diamond 9%)'}</span>
         </div>
-        <div role="progressbar" aria-label="Progreso hacia el siguiente nivel mayorista" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-          <div class="h-full ${style.bar} transition-all duration-300" style="width:${pct}%"></div>
+        <div role="progressbar" aria-label="Progreso hacia el siguiente nivel mayorista" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" class="w-full rounded-full overflow-hidden border border-slate-200" style="height:10px;background-color:#E2E8F0;">
+          <div class="h-full ${style.bar} transition-all duration-300" style="width:${pct}%;height:100%;background-color:${style.hex};"></div>
         </div>
         <div class="flex flex-wrap justify-between gap-2 text-[10px] text-slate-600">
           <span>Volumen regular s/IVA: <strong class="font-mono text-slate-800">${money(calc.regular_subtotal_without_iva)}</strong></span>
