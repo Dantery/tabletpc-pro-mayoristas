@@ -795,20 +795,25 @@
 
   async function generateProformaPdfBlob(code) {
     if (typeof window.html2pdf !== 'function') return null;
-    const el = document.getElementById('printableProformaArea');
-    el.classList.add('tp-pdf-exporting');
+    const srcEl = document.getElementById('printableProformaArea');
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:0;top:0;width:720px;background:#ffffff;z-index:-9999;pointer-events:none;margin:0;padding:0;';
+    const clone = srcEl.cloneNode(true);
+    clone.classList.add('tp-pdf-exporting');
+    host.appendChild(clone);
+    document.body.appendChild(host);
     try {
       const worker = window.html2pdf().set({
-        margin: [8, 8, 8, 8],
+        margin: [6, 7, 6, 7],
         filename: `${code}.pdf`,
         image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 740 },
+        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0, width: 720, windowWidth: 720 },
         pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }).from(el);
+      }).from(clone);
       return await worker.outputPdf('blob');
     } finally {
-      el.classList.remove('tp-pdf-exporting');
+      host.remove();
     }
   }
 
