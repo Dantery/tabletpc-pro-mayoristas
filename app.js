@@ -282,9 +282,26 @@
     const cCity = document.getElementById('pfCity').value || 'Quito';
     const cDoc = document.getElementById('pfDocId').value || 'Consumidor / Sin RUC';
     const cDel = document.getElementById('pfDelivery').value;
+    const cType = document.getElementById('pfQuoteType')?.value || 'Mayorista';
     const cNotes = document.getElementById('pfNotes').value.trim();
 
+    const titleEl = document.getElementById('pfPreviewTitle');
+    const typeBadgeEl = document.getElementById('pfPreviewTypeBadge');
+    if (titleEl && typeBadgeEl) {
+      if (cType === 'Cliente Normal') {
+        titleEl.innerHTML = 'TABLETPC <span class="text-teal-600">EC</span> · PROFORMA CLIENTE <span class="text-xs font-bold text-slate-400">· TabletPc.ec</span>';
+        typeBadgeEl.textContent = 'Proforma Cliente Normal';
+      } else if (cType === 'Servicio Técnico') {
+        titleEl.innerHTML = 'TABLETPC <span class="text-teal-600">SERVICIO TÉCNICO</span> <span class="text-xs font-bold text-slate-400">· TabletPc.ec</span>';
+        typeBadgeEl.textContent = 'Proforma Servicio Técnico';
+      } else {
+        titleEl.innerHTML = 'TABLETPC <span class="text-teal-600">PRO</span> MAYORISTAS <span class="text-xs font-bold text-slate-400">· TabletPc.ec</span>';
+        typeBadgeEl.textContent = 'Proforma Mayorista';
+      }
+    }
+
     document.getElementById('pfPreviewClientBox').innerHTML = `
+      <div><strong>Tipo:</strong> ${esc(cType)}</div>
       <div><strong>Cliente:</strong> ${esc(cName)}</div>
       <div><strong>Taller / Negocio:</strong> ${esc(cShop)}</div>
       <div><strong>Teléfono:</strong> ${esc(cPhone)}</div>
@@ -328,8 +345,9 @@
     const cName = document.getElementById('pfName').value || 'Cliente';
     const cShop = document.getElementById('pfShop').value || 'Taller';
     const cDel = document.getElementById('pfDelivery').value;
+    const cType = document.getElementById('pfQuoteType')?.value || 'Mayorista';
     const lines = [
-      `*TABLETPC PRO MAYORISTAS — PROFORMA ${code}*`,
+      `*TABLETPC (${cType.toUpperCase()}) — PROFORMA ${code}*`,
       `Cliente: ${cName} (${cShop})`,
       `Entrega: ${cDel}`,
       `Referencias: ${calc.references_count} · Unidades: ${calc.total_units}`,
@@ -472,7 +490,9 @@
     try {
       const extras = getProformaExtras(getCartCalc());
       const baseNotes = document.getElementById('pfNotes').value.trim();
+      const cType = document.getElementById('pfQuoteType')?.value || 'Mayorista';
       const extraTags = [
+        `Tipo: ${cType}`,
         extras.shippingCost > 0 ? `Envío: $${extras.shippingCost.toFixed(2)}` : '',
         extras.hasExtendedWarranty ? 'Garantía Extendida 1 mes: $10.00' : ''
       ].filter(Boolean).join(' · ');
@@ -532,7 +552,7 @@
     renderProformaPreview();
   });
 
-  ['pfName', 'pfShop', 'pfPhone', 'pfCity', 'pfDocId', 'pfShipping', 'pfExtendedWarranty', 'pfNotes'].forEach(id => {
+  ['pfQuoteType', 'pfName', 'pfShop', 'pfPhone', 'pfCity', 'pfDocId', 'pfShipping', 'pfExtendedWarranty', 'pfNotes'].forEach(id => {
     document.getElementById(id).addEventListener('input', renderProformaPreview);
     document.getElementById(id).addEventListener('change', renderProformaPreview);
   });
