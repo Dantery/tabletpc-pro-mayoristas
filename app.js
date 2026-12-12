@@ -245,8 +245,33 @@
     saveCart();
   }
 
+  function showToast(message, isError = false) {
+    let toast = document.getElementById('tpProToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'tpProToast';
+      toast.className = 'no-print fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-opacity duration-200';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.className = `no-print fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-opacity duration-200 ${isError ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white border border-teal-500/40'}`;
+    toast.style.opacity = '1';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 2800);
+  }
+
+  function getProformaExtras(calc) {
+    const rawShipping = Number(document.getElementById('pfShipping')?.value || 0);
+    const shippingCost = Number.isFinite(rawShipping) && rawShipping > 0 ? Math.round(rawShipping * 100) / 100 : 0;
+    const hasExtendedWarranty = Boolean(document.getElementById('pfExtendedWarranty')?.checked);
+    const extendedWarrantyCost = hasExtendedWarranty ? 10 : 0;
+    const finalTotalWithExtras = Math.round((calc.final_total_with_iva + shippingCost + extendedWarrantyCost) * 100) / 100;
+    return { shippingCost, hasExtendedWarranty, extendedWarrantyCost, finalTotalWithExtras };
+  }
+
   function renderProformaPreview() {
     const calc = getCartCalc();
+    const extras = getProformaExtras(calc);
     const code = `PRO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(100 + Math.random() * 900))}`;
     document.getElementById('pfPreviewCode').textContent = code;
     document.getElementById('pfPreviewDates').textContent = `Emisión: ${new Date().toLocaleDateString('es-EC')} · Vigencia: 48 horas`;
@@ -257,6 +282,7 @@
     const cCity = document.getElementById('pfCity').value || 'Quito';
     const cDoc = document.getElementById('pfDocId').value || 'Consumidor / Sin RUC';
     const cDel = document.getElementById('pfDelivery').value;
+    const cNotes = document.getElementById('pfNotes').value.trim();
 
     document.getElementById('pfPreviewClientBox').innerHTML = `
       <div><strong>Cliente:</strong> ${esc(cName)}</div>
@@ -265,6 +291,7 @@
       <div><strong>Ciudad / Entrega:</strong> ${esc(cCity)} (${esc(cDel)})</div>
       <div><strong>Cédula / RUC:</strong> ${esc(cDoc)}</div>
       <div><strong>Nivel Simulado:</strong> ${esc(calc.tier)} (${calc.discount_pct}%)</div>
+      ${cNotes ? `<div class="col-span-2"><strong>Observaciones:</strong> ${esc(cNotes)}</div>` : ''}
     `;
 
     document.getElementById('pfPreviewItemsBody').innerHTML = calc.items.map(it => `
@@ -279,31 +306,44 @@
       </tr>
     `).join('');
 
+    const badge = document.getElementById('pfWarrantySelectedBadge');
+    if (badge) badge.classList.toggle('hidden', !extras.hasExtendedWarranty);
+
     document.getElementById('pfPreviewTotalsBox').innerHTML = `
       <div>Subtotal regular sin IVA: <span class="font-mono font-semibold">${money(calc.regular_subtotal_without_iva)}</span></div>
       <div class="text-emerald-700">Descuento (${esc(calc.tier)} ${calc.discount_pct}%): <span class="font-mono font-bold">-${money(calc.discount_amount_without_iva)}</span></div>
       <div>Subtotal descontado sin IVA: <span class="font-mono font-bold">${money(calc.discounted_subtotal_without_iva)}</span></div>
       <div>IVA (15%): <span class="font-mono font-semibold">${money(calc.iva_amount)}</span></div>
-      <div class="text-base font-black text-slate-900">Total Final: <span class="font-mono">${money(calc.final_total_with_iva)}</span></div>
+      <div>Total Productos con IVA: <span class="font-mono font-semibold">${money(calc.final_total_with_iva)}</span></div>
+      <div>Envío / Courier: <span class="font-mono font-semibold">${extras.shippingCost > 0 ? `+${money(extras.shippingCost)}` : '$0.00 (Retiro / Por confirmar)'}</span></div>
+      ${extras.hasExtendedWarranty ? `<div class="text-amber-800">Garantía Extendida (1 mes): <span class="font-mono font-semibold">+${money(extras.extendedWarrantyCost)}</span></div>` : ''}
+      <div class="text-base font-black text-slate-900 pt-1 border-t border-slate-200">Total Final: <span class="font-mono">${money(extras.finalTotalWithExtras)}</span></div>
       <div class="text-emerald-700 font-bold">Ahorro total con IVA: <span class="font-mono">${money(calc.savings_with_iva)}</span></div>
     `;
-    return { code, calc };
+    return { code, calc, extras };
   }
 
   function buildWhatsAppSummary(code, calc) {
+    const extras = getProformaExtras(calc);
     const cName = document.getElementById('pfName').value || 'Cliente';
     const cShop = document.getElementById('pfShop').value || 'Taller';
+    const cDel = document.getElementById('pfDelivery').value;
     const lines = [
       `*TABLETPC PRO MAYORISTAS — PROFORMA ${code}*`,
       `Cliente: ${cName} (${cShop})`,
+      `Entrega: ${cDel}`,
       `Referencias: ${calc.references_count} · Unidades: ${calc.total_units}`,
       `Categoría simulada: ${calc.tier} (${calc.discount_pct}% desc.)`,
-      `Total con IVA: ${money(calc.final_total_with_iva)}`,
+      `Productos con IVA: ${money(calc.final_total_with_iva)}`,
+      extras.shippingCost > 0 ? `Envío: ${money(extras.shippingCost)}` : '',
+      extras.hasExtendedWarranty ? `Garantía Extendida (1 mes): ${money(extras.extendedWarrantyCost)}` : '',
+      `*Total Final: ${money(extras.finalTotalWithExtras)}*`,
       '',
       'Detalle:',
       ...calc.items.slice(0, 15).map(it => `- ${it.quantity}x ${it.sku} (${it.name})`),
       calc.items.length > 15 ? `...y ${calc.items.length - 15} ítems más en el PDF.` : '',
       '',
+      'Transferencias: Alex Barreno (RUC 1720101052001) · Pichincha Aho. 2212782050 / Produbanco Aho. 12000273711.',
       'Por favor confirmar disponibilidad y condiciones en Sucursal 6 de Diciembre.'
     ].filter(Boolean);
     return lines.join('\n');
@@ -422,6 +462,14 @@
       if (p) items.push({ product_id: p.id, sku: p.sku, quantity });
     }
     try {
+      const extras = getProformaExtras(getCartCalc());
+      const baseNotes = document.getElementById('pfNotes').value.trim();
+      const extraTags = [
+        extras.shippingCost > 0 ? `Envío: $${extras.shippingCost.toFixed(2)}` : '',
+        extras.hasExtendedWarranty ? 'Garantía Extendida 1 mes: $10.00' : ''
+      ].filter(Boolean).join(' · ');
+      const mergedNotes = [extraTags, baseNotes].filter(Boolean).join(' | ') || null;
+
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 8000);
       const res = await fetch(`${API_BASE}/api/wholesale/public/quotes`, {
@@ -438,7 +486,7 @@
             city: document.getElementById('pfCity').value.trim() || 'Quito',
             tax_id: document.getElementById('pfDocId').value.trim() || null,
             delivery_method: document.getElementById('pfDelivery').value,
-            notes: document.getElementById('pfNotes').value.trim() || null
+            notes: mergedNotes
           },
           items
         })
@@ -456,13 +504,20 @@
   }
 
   document.getElementById('btnOpenProformaModal').addEventListener('click', () => {
-    if (state.cart.size === 0) return alert('Agrega al menos un repuesto al pedido primero.');
+    if (state.cart.size === 0) return showToast('Agrega al menos un repuesto al pedido primero.', true);
     currentIdempotencyKey = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     renderProformaPreview();
     document.getElementById('modalProforma').classList.remove('hidden');
   });
 
-  ['pfName', 'pfShop', 'pfPhone', 'pfCity', 'pfDocId', 'pfDelivery', 'pfNotes'].forEach(id => {
+  document.getElementById('pfDelivery').addEventListener('change', (e) => {
+    if (e.target.value === 'Retiro en Sucursal 6 de Diciembre') {
+      document.getElementById('pfShipping').value = '0.00';
+    }
+    renderProformaPreview();
+  });
+
+  ['pfName', 'pfShop', 'pfPhone', 'pfCity', 'pfDocId', 'pfShipping', 'pfExtendedWarranty', 'pfNotes'].forEach(id => {
     document.getElementById(id).addEventListener('input', renderProformaPreview);
     document.getElementById(id).addEventListener('change', renderProformaPreview);
   });
@@ -492,7 +547,7 @@
   document.getElementById('btnCopyProformaSummary').addEventListener('click', () => {
     const code = document.getElementById('pfPreviewCode').textContent;
     const msg = buildWhatsAppSummary(code, getCartCalc());
-    navigator.clipboard.writeText(msg).then(() => alert('Resumen copiado al portapapeles.'));
+    navigator.clipboard.writeText(msg).then(() => showToast('Resumen copiado al portapapeles.'));
   });
 
   document.getElementById('btnShareProformaWa').addEventListener('click', async () => {

@@ -212,15 +212,29 @@
               <option value="Motorizado en Quito">Motorizado en Quito</option>
             </select>
           </div>
-          <div class="sm:col-span-2"><label class="font-semibold block mb-1">Observaciones</label><input id="pfNotes" placeholder="Notas adicionales sobre modelos o entrega..." class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+          <div>
+            <label class="font-semibold block mb-1">Valor de Envío ($)</label>
+            <input id="pfShipping" type="number" min="0" step="0.50" value="0.00" placeholder="0.00" class="w-full p-2 bg-white border border-slate-200 rounded-lg font-mono">
+          </div>
+          <div class="flex items-end">
+            <label class="w-full flex items-center gap-2 p-2 bg-amber-50 border border-amber-200 rounded-lg cursor-pointer select-none">
+              <input id="pfExtendedWarranty" type="checkbox" class="rounded text-amber-600 focus:ring-amber-500">
+              <span class="text-[11px] font-bold text-amber-900">Garantía Extendida 1 mes (+$10.00)</span>
+            </label>
+          </div>
+          <div class="sm:col-span-3"><label class="font-semibold block mb-1">Observaciones</label><input id="pfNotes" placeholder="Notas adicionales sobre modelos, dirección de envío o entrega..." class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
         </form>
 
         <!-- Printable Proforma Preview -->
         <div id="printableProformaArea" class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3">
             <div>
-              <div class="text-lg font-black text-slate-900">TABLETPC <span class="text-teal-600">PRO</span> MAYORISTAS</div>
-              <p class="text-[11px] text-slate-500">Sucursal 6 de Diciembre · WhatsApp Comercial: 096 337 5201</p>
+              <div class="text-lg font-black text-slate-900">TABLETPC <span class="text-teal-600">PRO</span> MAYORISTAS <span class="text-xs font-bold text-slate-400">· TabletPc.ec</span></div>
+              <p class="text-[11px] text-slate-600">Titular: Alex Fabián Barreno · RUC: 1720101052001 · alexx8846@hotmail.com</p>
+              <p class="text-[11px] text-slate-500">
+                Sucursal Principal 6 de Diciembre / Comité del Pueblo · WhatsApp:
+                <a href="https://wa.me/593963375201" target="_blank" rel="noopener" class="text-teal-700 font-bold underline">096 337 5201</a>
+              </p>
             </div>
             <div class="text-right">
               <div class="text-[10px] uppercase font-bold text-slate-400">Proforma Referencial</div>
@@ -248,8 +262,40 @@
 
           <div id="pfPreviewTotalsBox" class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-1 text-right text-xs"></div>
 
+          <!-- Datos de Transferencia y Garantías -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[10px] leading-relaxed">
+            <div class="bg-sky-50/70 border border-sky-200 rounded-lg p-3 space-y-1">
+              <div class="font-extrabold text-sky-900 uppercase tracking-wide">Datos para Transferencia y Pagos</div>
+              <div><strong>Titular:</strong> Alex Fabián Barreno · <strong>RUC:</strong> 1720101052001</div>
+              <div><strong>Banco Pichincha (Ahorros):</strong> <span class="font-mono font-bold">2212782050</span></div>
+              <div><strong>Produbanco (Ahorros):</strong> <span class="font-mono font-bold">12000273711</span></div>
+              <div><strong>Tarjeta de Crédito:</strong> Solicitar link de pago por <strong>Payphone</strong> (+ recargo)</div>
+              <div><strong>Comprobantes:</strong> Enviar al WhatsApp <a href="https://wa.me/593963375201" target="_blank" rel="noopener" class="text-sky-700 font-bold underline">096 337 5201</a> o <span class="font-mono">alexx8846@hotmail.com</span></div>
+            </div>
+
+            <div class="bg-amber-50/70 border border-amber-200 rounded-lg p-3 space-y-1">
+              <div class="font-extrabold text-amber-900 uppercase tracking-wide">Políticas de Garantía</div>
+              <div><strong>Repuestos (Estándar):</strong> Probar antes de instalar. Debe conservar sellos, plásticos protectores intactos y no presentar daños físicos, humedad ni pegamento.</div>
+              <div><strong>Garantía Extendida (+$10.00 / 1 mes):</strong> Cobertura ampliada de 1 mes adicional sobre el funcionamiento del repuesto/servicio (no cubre golpes, trizaduras ni humedad).</div>
+              <div id="pfWarrantySelectedBadge" class="hidden mt-1 px-2 py-0.5 bg-amber-200/80 text-amber-950 font-bold rounded inline-block">✓ Garantía Extendida 1 mes ($10.00) incluida en esta proforma</div>
+            </div>
+          </div>
+
+          <!-- Sucursales Google Maps -->
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[10px] text-slate-600">
+            <div class="font-bold text-slate-800 mb-1">Nuestras Sucursales en Quito (Google Maps):</div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1">
+              <a href="https://maps.app.goo.gl/BnXMqjVSp2ki1HEf6" target="_blank" rel="noopener" class="text-teal-700 underline font-semibold">Comité del Pueblo</a>
+              <a href="https://maps.app.goo.gl/bBSsB9AEgzEtiMKv5" target="_blank" rel="noopener" class="text-teal-700 underline font-semibold">Mariscal</a>
+              <a href="https://maps.app.goo.gl/iLFKSfz93LJcpQQZ6" target="_blank" rel="noopener" class="text-teal-700 underline font-semibold">Quitus</a>
+              <a href="https://maps.app.goo.gl/JmsWrBRueVFDwAsZ6" target="_blank" rel="noopener" class="text-teal-700 underline font-semibold">Unicornio</a>
+              <a href="https://maps.app.goo.gl/nRCyUqJ95FsFSskFA" target="_blank" rel="noopener" class="text-teal-700 underline font-semibold">Solanda</a>
+              <a href="https://maps.app.goo.gl/tZbRuJLmJskxAao78" target="_blank" rel="noopener" class="text-teal-700 underline font-semibold">Carapungo</a>
+            </div>
+          </div>
+
           <p class="text-[10px] text-slate-400 leading-relaxed border-t border-slate-100 pt-2">
-            <strong>Condiciones comerciales:</strong> Esta proforma es una cotización referencial y no constituye factura, venta confirmada, reserva de inventario ni ingreso de caja. Precios, descuentos y existencias sujetos a confirmación por parte de Sucursal 6 de Diciembre (096 337 5201). Vigencia: 48 horas.
+            <strong>Condiciones comerciales:</strong> Esta proforma es una cotización referencial y no constituye factura, venta confirmada, reserva de inventario ni ingreso de caja. Precios, descuentos, costo de envío y existencias sujetos a confirmación por parte de Sucursal 6 de Diciembre (096 337 5201). Vigencia: 48 horas.
           </p>
         </div>
       </div>
