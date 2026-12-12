@@ -1,0 +1,15 @@
+@media print {
+  .no-print { display: none !important; }
+  body { background: #ffffff !important; }
+  #modalProforma {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  #modalProforma > div {
+    box-shadow: none !important;
+    max-width: 100% !important;
+    max-height: none !important;
+  }
+}

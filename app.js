@@ -1,0 +1,514 @@
+(function () {
+  'use strict';
+
+  const API_BASE = (window.TABLETPC_PRO_CONFIG?.WHOLESALE_API_BASE_URL || '').replace(/\/$/, '');
+  const WHATSAPP_NUMBER = '593963375201';
+  const STORAGE_CART_KEY = 'tabletpc_pro_cart_v1';
+  const STORAGE_ZERO_SEARCH_KEY = 'tabletpc_pro_zero_searches_v1';
+  const PAGE_SIZE = 24;
+  let currentIdempotencyKey = null;
+
+  const Search = window.TabletPCSearchEngine;
+  const Pricing = window.TabletPCPricingEngine;
+  const CATALOG = Array.isArray(window.MASTER_CATALOG) ? window.MASTER_CATALOG : [];
+
+  const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+  const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const state = {
+    view: 'compact',
+    page: 0,
+    query: '',
+    category: '',
+    brand: '',
+    technology: '',
+    sort: 'relevance',
+    cart: new Map()
+  };
+
+  const searchIndex = Search.createSearchIndex(CATALOG);
+
+  function loadCart() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_CART_KEY) || '[]');
+      if (Array.isArray(saved)) {
+        saved.forEach(([id, qty]) => {
+          const prod = CATALOG.find(p => p.id === id);
+          if (prod && qty > 0) state.cart.set(id, qty);
+        });
+      }
+    } catch {}
+  }
+
+  function saveCart() {
+    try {
+      localStorage.setItem(STORAGE_CART_KEY, JSON.stringify(Array.from(state.cart.entries())));
+    } catch {}
+  }
+
+  function logZeroResultSearch(query) {
+    if (!query || query.trim().length < 2) return;
+    try {
+      const list = JSON.parse(localStorage.getItem(STORAGE_ZERO_SEARCH_KEY) || '[]');
+      list.unshift({ query: query.trim(), at: new Date().toISOString() });
+      localStorage.setItem(STORAGE_ZERO_SEARCH_KEY, JSON.stringify(list.slice(0, 50)));
+    } catch {}
+  }
+
+  function populateFilterSelects() {
+    const cats = Array.from(new Set(CATALOG.map(p => p.category))).sort();
+    const brands = Array.from(new Set(CATALOG.map(p => p.brand))).sort();
+    const catEl = document.getElementById('filterCategory');
+    const brandEl = document.getElementById('filterBrand');
+    cats.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      catEl.appendChild(opt);
+    });
+    brands.forEach(b => {
+      const opt = document.createElement('option');
+      opt.value = b;
+      opt.textContent = b;
+      brandEl.appendChild(opt);
+    });
+  }
+
+  function getFilteredResults() {
+    let rows = searchIndex.search(state.query, {
+      category: state.category,
+      brand: state.brand,
+      technology: state.technology
+    });
+    if (state.sort === 'price_asc') {
+      rows = [...rows].sort((a, b) => a.product.price_with_iva - b.product.price_with_iva);
+    } else if (state.sort === 'price_desc') {
+      rows = [...rows].sort((a, b) => b.product.price_with_iva - a.product.price_with_iva);
+    } else if (state.sort === 'name_asc') {
+      rows = [...rows].sort((a, b) => a.product.name.localeCompare(b.product.name));
+    }
+    return rows;
+  }
+
+  function renderResults() {
+    const rows = getFilteredResults();
+    const total = rows.length;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (state.page >= totalPages) state.page = totalPages - 1;
+    if (state.page < 0) state.page = 0;
+
+    document.getElementById('resultsCount').textContent = `${total} referencia${total === 1 ? '' : 's'}`;
+    document.getElementById('pageIndicator').textContent = `Página ${state.page + 1} de ${totalPages}`;
+    document.getElementById('btnPrevPage').disabled = state.page === 0;
+    document.getElementById('btnNextPage').disabled = (state.page + 1) >= totalPages;
+
+    const hasApprox = rows.some(r => r.isApproximate);
+    document.getElementById('approxWarning').classList.toggle('hidden', !hasApprox);
+
+    const container = document.getElementById('resultsContainer');
+    if (total === 0) {
+      logZeroResultSearch(state.query);
+      container.innerHTML = `
+        <div class="p-8 text-center bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+          <p class="text-sm font-bold text-slate-700">No encontramos coincidencias exactas para "${esc(state.query)}"</p>
+          <p class="text-xs text-slate-500">Prueba buscando por código SKU, marca o consulta disponibilidad directa por WhatsApp (096 337 5201).</p>
+        </div>
+      `;
+      return;
+    }
+
+    const slice = rows.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
+
+    if (state.view === 'compact') {
+      container.innerHTML = `
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] border-b border-slate-200">
+                <th class="p-2.5">Producto</th>
+                <th class="p-2.5">SKU</th>
+                <th class="p-2.5 text-right">Precio sin IVA</th>
+                <th class="p-2.5 text-right">Precio con IVA</th>
+                <th class="p-2.5 text-center">Cantidad</th>
+                <th class="p-2.5 text-right">Agregar</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${slice.map(({ product: p, isApproximate }) => `
+                <tr class="hover:bg-slate-50">
+                  <td class="p-2.5">
+                    <div class="font-bold text-slate-900">${esc(p.name)}</div>
+                    <div class="text-[10px] text-slate-500">${esc(p.brand)} · ${esc(p.technology)}${isApproximate ? ' · <span class="text-amber-700 font-semibold">Aprox.</span>' : ''}</div>
+                  </td>
+                  <td class="p-2.5 font-mono text-[11px] text-slate-700">${esc(p.sku)}</td>
+                  <td class="p-2.5 text-right font-mono font-bold text-teal-700">${money(p.price_without_iva)}</td>
+                  <td class="p-2.5 text-right font-mono text-slate-700">${money(p.price_with_iva)}</td>
+                  <td class="p-2.5 text-center">
+                    <input type="number" min="1" max="9999" value="1" data-qty-input="${esc(p.id)}" class="w-16 p-1 text-center border border-slate-200 rounded font-mono">
+                  </td>
+                  <td class="p-2.5 text-right">
+                    <button type="button" data-add-id="${esc(p.id)}" class="px-2.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold text-[11px] cursor-pointer">+ Agregar</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${slice.map(({ product: p, isApproximate }) => `
+            <article class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col justify-between space-y-3 hover:border-teal-400 transition">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-1 text-[10px]">
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">${esc(p.brand)}</span>
+                  <span class="font-mono text-slate-500">${esc(p.sku)}</span>
+                </div>
+                <h3 class="text-xs font-bold text-slate-900 leading-snug">${esc(p.name)}</h3>
+                <div class="text-[10px] text-slate-500">${esc(p.category)} · ${esc(p.technology)}${isApproximate ? ' · <span class="text-amber-700 font-semibold">Coincidencia aprox.</span>' : ''}</div>
+              </div>
+              <div class="space-y-2 pt-2 border-t border-slate-100">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-sm font-black text-teal-700 font-mono">${money(p.price_without_iva)} <small class="font-normal text-[10px] text-slate-500">sin IVA</small></span>
+                  <span class="text-xs font-semibold text-slate-600 font-mono">${money(p.price_with_iva)} c/IVA</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="number" min="1" max="9999" value="1" data-qty-input="${esc(p.id)}" class="w-16 p-1.5 text-center border border-slate-200 rounded-lg font-mono text-xs">
+                  <button type="button" data-add-id="${esc(p.id)}" class="flex-1 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold text-xs cursor-pointer">Agregar</button>
+                </div>
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      `;
+    }
+  }
+
+  function getCartCalc() {
+    const items = [];
+    for (const [id, quantity] of state.cart.entries()) {
+      const p = CATALOG.find(x => x.id === id);
+      if (p) items.push({ ...p, quantity });
+    }
+    return Pricing.calculateCartTotals(items);
+  }
+
+  function renderCart() {
+    const calc = getCartCalc();
+    document.getElementById('cartMetaBadge').textContent = `${calc.references_count} referencia${calc.references_count === 1 ? '' : 's'} · ${calc.total_units} unidad${calc.total_units === 1 ? '' : 'es'}`;
+
+    const cartEl = document.getElementById('cartItemsContainer');
+    if (calc.items.length === 0) {
+      cartEl.innerHTML = '<p class="text-slate-400 italic py-4 text-center">Agrega repuestos del catálogo para calcular tu descuento.</p>';
+    } else {
+      cartEl.innerHTML = calc.items.map(it => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-slate-900 truncate">${esc(it.name)}</div>
+            <div class="text-[10px] text-slate-500 font-mono">${esc(it.sku)} · ${money(it.unit_price_without_iva)} s/IVA</div>
+          </div>
+          <div class="flex items-center space-x-1.5 shrink-0">
+            <input type="number" min="1" max="9999" value="${it.quantity}" data-cart-qty="${esc(it.id)}" class="w-14 p-1 text-center border border-slate-200 rounded font-mono">
+            <button type="button" data-cart-del="${esc(it.id)}" class="text-rose-500 hover:text-rose-700 font-bold px-1.5">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('tierNameBadge').textContent = `${calc.tier} (${calc.discount_pct}%)`;
+    document.getElementById('savingsBadge').textContent = `Ahorro: ${money(calc.savings_with_iva)}`;
+
+    const msgEl = document.getElementById('neuroDynamicMsg');
+    const barEl = document.getElementById('tierProgressBar');
+    if (calc.next_tier) {
+      msgEl.textContent = `Estás a ${money(calc.amount_to_next_tier)} sin IVA de alcanzar el nivel ${calc.next_tier} (${calc.next_tier_discount_pct}%).`;
+      const targetMin = Pricing.DEFAULT_TIERS.find(t => t.name === calc.next_tier)?.minWithoutIva || 1;
+      barEl.style.width = `${Math.min(100, Math.round((calc.regular_subtotal_without_iva / targetMin) * 100))}%`;
+    } else {
+      msgEl.textContent = `¡Nivel Diamond alcanzado (9%)! Tu pedido actual genera un ahorro de ${money(calc.discount_amount_without_iva)} sin IVA.`;
+      barEl.style.width = '100%';
+    }
+
+    document.getElementById('sumRegularNoIva').textContent = money(calc.regular_subtotal_without_iva);
+    document.getElementById('sumTierLabel').textContent = `${calc.tier} ${calc.discount_pct}%`;
+    document.getElementById('sumDiscountNoIva').textContent = `-${money(calc.discount_amount_without_iva)}`;
+    document.getElementById('sumDiscountedNoIva').textContent = money(calc.discounted_subtotal_without_iva);
+    document.getElementById('sumIvaAmount').textContent = money(calc.iva_amount);
+    document.getElementById('sumFinalTotal').textContent = money(calc.final_total_with_iva);
+    document.getElementById('sumSavingsWithIva').textContent = money(calc.savings_with_iva);
+
+    document.getElementById('simMonthlySavings').textContent = `${money(calc.savings_with_iva * 4)}/mes`;
+    document.getElementById('simAnnualSavings').textContent = `${money(calc.savings_with_iva * 48)}/año`;
+
+    document.getElementById('btnRequestDistributor').classList.toggle('hidden', !calc.is_distributor_eligible);
+    saveCart();
+  }
+
+  function renderProformaPreview() {
+    const calc = getCartCalc();
+    const code = `PRO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(100 + Math.random() * 900))}`;
+    document.getElementById('pfPreviewCode').textContent = code;
+    document.getElementById('pfPreviewDates').textContent = `Emisión: ${new Date().toLocaleDateString('es-EC')} · Vigencia: 48 horas`;
+
+    const cName = document.getElementById('pfName').value || 'Por completar';
+    const cShop = document.getElementById('pfShop').value || 'Por completar';
+    const cPhone = document.getElementById('pfPhone').value || 'Por completar';
+    const cCity = document.getElementById('pfCity').value || 'Quito';
+    const cDoc = document.getElementById('pfDocId').value || 'Consumidor / Sin RUC';
+    const cDel = document.getElementById('pfDelivery').value;
+
+    document.getElementById('pfPreviewClientBox').innerHTML = `
+      <div><strong>Cliente:</strong> ${esc(cName)}</div>
+      <div><strong>Taller / Negocio:</strong> ${esc(cShop)}</div>
+      <div><strong>Teléfono:</strong> ${esc(cPhone)}</div>
+      <div><strong>Ciudad / Entrega:</strong> ${esc(cCity)} (${esc(cDel)})</div>
+      <div><strong>Cédula / RUC:</strong> ${esc(cDoc)}</div>
+      <div><strong>Nivel Simulado:</strong> ${esc(calc.tier)} (${calc.discount_pct}%)</div>
+    `;
+
+    document.getElementById('pfPreviewItemsBody').innerHTML = calc.items.map(it => `
+      <tr>
+        <td class="p-2 font-mono">${esc(it.sku)}</td>
+        <td class="p-2">${esc(it.name)}</td>
+        <td class="p-2 text-center font-mono">${it.quantity}</td>
+        <td class="p-2 text-right font-mono">${money(it.unit_price_without_iva)}</td>
+        <td class="p-2 text-center font-mono">${it.discount_pct}%</td>
+        <td class="p-2 text-right font-mono">${money(it.discounted_unit_without_iva)}</td>
+        <td class="p-2 text-right font-mono font-bold">${money(it.line_subtotal_without_iva)}</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('pfPreviewTotalsBox').innerHTML = `
+      <div>Subtotal regular sin IVA: <span class="font-mono font-semibold">${money(calc.regular_subtotal_without_iva)}</span></div>
+      <div class="text-emerald-700">Descuento (${esc(calc.tier)} ${calc.discount_pct}%): <span class="font-mono font-bold">-${money(calc.discount_amount_without_iva)}</span></div>
+      <div>Subtotal descontado sin IVA: <span class="font-mono font-bold">${money(calc.discounted_subtotal_without_iva)}</span></div>
+      <div>IVA (15%): <span class="font-mono font-semibold">${money(calc.iva_amount)}</span></div>
+      <div class="text-base font-black text-slate-900">Total Final: <span class="font-mono">${money(calc.final_total_with_iva)}</span></div>
+      <div class="text-emerald-700 font-bold">Ahorro total con IVA: <span class="font-mono">${money(calc.savings_with_iva)}</span></div>
+    `;
+    return { code, calc };
+  }
+
+  function buildWhatsAppSummary(code, calc) {
+    const cName = document.getElementById('pfName').value || 'Cliente';
+    const cShop = document.getElementById('pfShop').value || 'Taller';
+    const lines = [
+      `*TABLETPC PRO MAYORISTAS — PROFORMA ${code}*`,
+      `Cliente: ${cName} (${cShop})`,
+      `Referencias: ${calc.references_count} · Unidades: ${calc.total_units}`,
+      `Categoría simulada: ${calc.tier} (${calc.discount_pct}% desc.)`,
+      `Total con IVA: ${money(calc.final_total_with_iva)}`,
+      '',
+      'Detalle:',
+      ...calc.items.slice(0, 15).map(it => `- ${it.quantity}x ${it.sku} (${it.name})`),
+      calc.items.length > 15 ? `...y ${calc.items.length - 15} ítems más en el PDF.` : '',
+      '',
+      'Por favor confirmar disponibilidad y condiciones en Sucursal 6 de Diciembre.'
+    ].filter(Boolean);
+    return lines.join('\n');
+  }
+
+  populateFilterSelects();
+  loadCart();
+
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    state.query = e.target.value;
+    state.page = 0;
+    renderResults();
+
+    const dd = document.getElementById('autocompleteDropdown');
+    const sug = searchIndex.autocomplete(state.query, 6);
+    if (state.query.trim().length >= 2 && sug.length > 0) {
+      dd.innerHTML = sug.map(p => `
+        <button type="button" data-sug-sku="${esc(p.sku)}" class="w-full text-left px-3 py-2 hover:bg-teal-50 flex justify-between items-center gap-2">
+          <span class="truncate font-semibold text-slate-800">${esc(p.name)}</span>
+          <span class="font-mono text-[10px] text-teal-700 shrink-0">${esc(p.sku)} · ${money(p.price_without_iva)}</span>
+        </button>
+      `).join('');
+      dd.classList.remove('hidden');
+    } else {
+      dd.classList.add('hidden');
+    }
+  });
+
+  document.getElementById('autocompleteDropdown').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-sug-sku]');
+    if (!btn) return;
+    document.getElementById('searchInput').value = btn.dataset.sugSku;
+    state.query = btn.dataset.sugSku;
+    state.page = 0;
+    document.getElementById('autocompleteDropdown').classList.add('hidden');
+    renderResults();
+  });
+
+  ['filterCategory', 'filterBrand', 'filterTech', 'sortOrder'].forEach(id => {
+    document.getElementById(id).addEventListener('change', (e) => {
+      if (id === 'filterCategory') state.category = e.target.value;
+      if (id === 'filterBrand') state.brand = e.target.value;
+      if (id === 'filterTech') state.technology = e.target.value;
+      if (id === 'sortOrder') state.sort = e.target.value;
+      state.page = 0;
+      renderResults();
+    });
+  });
+
+  document.getElementById('btnViewCompact').addEventListener('click', () => {
+    state.view = 'compact';
+    document.getElementById('btnViewCompact').className = 'px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white transition';
+    document.getElementById('btnViewCards').className = 'px-3 py-1.5 rounded-lg font-bold text-slate-600 hover:text-slate-900 transition';
+    renderResults();
+  });
+
+  document.getElementById('btnViewCards').addEventListener('click', () => {
+    state.view = 'cards';
+    document.getElementById('btnViewCards').className = 'px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white transition';
+    document.getElementById('btnViewCompact').className = 'px-3 py-1.5 rounded-lg font-bold text-slate-600 hover:text-slate-900 transition';
+    renderResults();
+  });
+
+  document.getElementById('btnPrevPage').addEventListener('click', () => { state.page--; renderResults(); });
+  document.getElementById('btnNextPage').addEventListener('click', () => { state.page++; renderResults(); });
+
+  document.getElementById('resultsContainer').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add-id]');
+    if (!btn) return;
+    const id = btn.dataset.addId;
+    const qtyEl = document.querySelector(`[data-qty-input="${CSS.escape(id)}"]`);
+    const addQty = Math.max(1, Math.min(9999, Math.floor(Number(qtyEl?.value) || 1)));
+    state.cart.set(id, Math.min(9999, (state.cart.get(id) || 0) + addQty));
+    renderCart();
+  });
+
+  document.getElementById('cartItemsContainer').addEventListener('change', (e) => {
+    const inp = e.target.closest('[data-cart-qty]');
+    if (!inp) return;
+    const qty = Math.max(1, Math.min(9999, Math.floor(Number(inp.value) || 1)));
+    state.cart.set(inp.dataset.cartQty, qty);
+    renderCart();
+  });
+
+  document.getElementById('cartItemsContainer').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cart-del]');
+    if (!btn) return;
+    state.cart.delete(btn.dataset.cartDel);
+    renderCart();
+  });
+
+  document.getElementById('btnClearCart').addEventListener('click', () => {
+    state.cart.clear();
+    renderCart();
+  });
+
+  document.getElementById('btnOpenBenefitsModal').addEventListener('click', () => {
+    document.getElementById('modalBenefits').classList.remove('hidden');
+  });
+  document.getElementById('btnCloseBenefitsModal').addEventListener('click', () => {
+    document.getElementById('modalBenefits').classList.add('hidden');
+  });
+
+  async function syncQuoteToRenderIfConfigured() {
+    if (!API_BASE) return null;
+    const cName = document.getElementById('pfName').value.trim();
+    const cPhone = document.getElementById('pfPhone').value.trim();
+    if (!cName || !cPhone) return null;
+
+    if (!currentIdempotencyKey) {
+      currentIdempotencyKey = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+    const items = [];
+    for (const [id, quantity] of state.cart.entries()) {
+      const p = CATALOG.find(x => x.id === id);
+      if (p) items.push({ product_id: p.id, sku: p.sku, quantity });
+    }
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(`${API_BASE}/api/wholesale/public/quotes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          idempotency_key: currentIdempotencyKey,
+          client: {
+            name: cName,
+            business_name: document.getElementById('pfShop').value.trim() || null,
+            phone: cPhone,
+            email: document.getElementById('pfEmail').value.trim() || null,
+            city: document.getElementById('pfCity').value.trim() || 'Quito',
+            tax_id: document.getElementById('pfDocId').value.trim() || null,
+            delivery_method: document.getElementById('pfDelivery').value,
+            notes: document.getElementById('pfNotes').value.trim() || null
+          },
+          items
+        })
+      });
+      clearTimeout(timer);
+      const data = await res.json();
+      if (data.success && data.quote?.quote_number) {
+        document.getElementById('pfPreviewCode').textContent = data.quote.quote_number;
+        return data.quote;
+      }
+    } catch (err) {
+      console.warn('[TABLETPC PRO] API Render temporalmente no disponible; usando proforma local:', err.message);
+    }
+    return null;
+  }
+
+  document.getElementById('btnOpenProformaModal').addEventListener('click', () => {
+    if (state.cart.size === 0) return alert('Agrega al menos un repuesto al pedido primero.');
+    currentIdempotencyKey = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    renderProformaPreview();
+    document.getElementById('modalProforma').classList.remove('hidden');
+  });
+
+  ['pfName', 'pfShop', 'pfPhone', 'pfCity', 'pfDocId', 'pfDelivery', 'pfNotes'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderProformaPreview);
+    document.getElementById(id).addEventListener('change', renderProformaPreview);
+  });
+
+  const closeProforma = () => document.getElementById('modalProforma').classList.add('hidden');
+  document.getElementById('btnCloseProformaModal').addEventListener('click', closeProforma);
+  document.getElementById('btnModifyOrder').addEventListener('click', closeProforma);
+  document.getElementById('btnPrintProforma').addEventListener('click', () => window.print());
+
+  document.getElementById('btnDownloadProformaPdf').addEventListener('click', async () => {
+    await syncQuoteToRenderIfConfigured();
+    const el = document.getElementById('printableProformaArea');
+    const code = document.getElementById('pfPreviewCode').textContent || 'Proforma';
+    if (typeof window.html2pdf === 'function') {
+      window.html2pdf().set({
+        margin: 8,
+        filename: `${code}.pdf`,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(el).save();
+    } else {
+      window.print();
+    }
+  });
+
+  document.getElementById('btnCopyProformaSummary').addEventListener('click', () => {
+    const code = document.getElementById('pfPreviewCode').textContent;
+    const msg = buildWhatsAppSummary(code, getCartCalc());
+    navigator.clipboard.writeText(msg).then(() => alert('Resumen copiado al portapapeles.'));
+  });
+
+  document.getElementById('btnShareProformaWa').addEventListener('click', async () => {
+    await syncQuoteToRenderIfConfigured();
+    const code = document.getElementById('pfPreviewCode').textContent;
+    const msg = buildWhatsAppSummary(code, getCartCalc());
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  });
+
+  document.getElementById('btnRequestDistributor').addEventListener('click', () => {
+    const calc = getCartCalc();
+    const msg = `Hola Sucursal 6 de Diciembre, solicito negociación especial de Distribuidor para un pedido mayorista de ${money(calc.regular_subtotal_without_iva)} sin IVA (${calc.total_units} unidades).`;
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  });
+
+  renderResults();
+  renderCart();
+  if (window.lucide) window.lucide.createIcons();
+})();

@@ -1,0 +1,73 @@
+{
+  "generated_at": "2026-12-12T03:41:31.710Z",
+  "total_records": 1287,
+  "unique_skus": 1284,
+  "duplicate_skus_count": 3,
+  "duplicate_skus": [
+    {
+      "sku": "BRNOTE1",
+      "first": {
+        "name": "Bateria redmi note 13 pro 5g (bm5v) deji",
+        "price_with_iva": 14,
+        "page": 13
+      },
+      "duplicate": {
+        "name": "bateria redmi note 13 pro plus (bm5u) deji",
+        "price_with_iva": 18,
+        "page": 13
+      },
+      "price_diff": 4
+    },
+    {
+      "sku": "BXXXXXX",
+      "first": {
+        "name": "Bateria Poco F4 (Bp49) deji",
+        "price_with_iva": 14,
+        "page": 12
+      },
+      "duplicate": {
+        "name": "Bateria xiaomi 14 (bp4q) deji",
+        "price_with_iva": 13,
+        "page": 13
+      },
+      "price_diff": -1
+    },
+    {
+      "sku": "BIMODUL",
+      "first": {
+        "name": "Módulo de Batería hasta Iphone 12 Pro Max Para Apolo",
+        "price_with_iva": 10,
+        "page": 4
+      },
+      "duplicate": {
+        "name": "Módulo de Batería hasta Iphone 12 Pro Max Para Apolo",
+        "price_with_iva": 10,
+        "page": 11
+      },
+      "price_diff": 0
+    }
+  ],
+  "multiline_names_cleaned": 0,
+  "zero_or_missing_price_count": 0,
+  "records_without_image": 1287,
+  "records_without_live_stock": 1287,
+  "by_category": {
+    "Baterías": 462,
+    "Displays": 687,
+    "Herramientas y accesorios": 138
+  },
+  "by_brand": {
+    "Apple": 230,
+    "Google Pixel": 29,
+    "Honor": 52,
+    "Huawei": 48,
+    "Otras / Universal": 210,
+    "Infinix": 36,
+    "Motorola": 82,
+    "Nokia": 28,
+    "Samsung": 286,
+    "Realme / Oppo": 43,
+    "Tecno": 31,
+    "Xiaomi / Redmi / Poco": 212
+  }
+}

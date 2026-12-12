@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TABLETPC PRO | Portal Mayorista de Repuestos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="no-print bg-gradient-to-r from-slate-900 via-slate-800 to-teal-950 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center space-x-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-teal-500 text-slate-950 font-black text-xs tracking-wider">PRO</span>
+          <h1 class="text-2xl font-black tracking-tight">TABLETPC <span class="text-teal-400">PRO</span> Mayoristas</h1>
+        </div>
+        <p class="text-xs text-slate-300 mt-1">Portal B2B para Técnicos y Talleres · Sucursal 6 de Diciembre · WhatsApp 096 337 5201</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 font-semibold">IVA configurable: 15%</span>
+        <button id="btnOpenBenefitsModal" class="px-3.5 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold transition cursor-pointer">
+          Ver Categorías y Beneficios
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="no-print flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT: CATALOGO Y BUSCADOR INDEXADO -->
+    <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-black text-slate-900">Catálogo Digital de Repuestos</h2>
+          <p class="text-xs text-slate-500">Precios referenciales con y sin IVA. Descuentos simulados por volumen del pedido actual.</p>
+        </div>
+        <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs">
+          <button id="btnViewCompact" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white transition">Vista Compacta</button>
+          <button id="btnViewCards" class="px-3 py-1.5 rounded-lg font-bold text-slate-600 hover:text-slate-900 transition">Tarjetas</button>
+        </div>
+      </div>
+
+      <!-- Search Bar + Autocomplete -->
+      <div class="relative">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+          <input id="searchInput" type="search" autocomplete="off" placeholder="Busca por SKU (ej: DG7PROO), modelo (ej: iPhone 13 Pro, Redmi Note 13 5G) o marca..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none">
+        </div>
+        <div id="autocompleteDropdown" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+      </div>
+
+      <!-- Filters & Sort -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <select id="filterCategory" class="p-2 bg-slate-50 border border-slate-200 rounded-lg font-medium">
+          <option value="">Todas las categorías</option>
+        </select>
+        <select id="filterBrand" class="p-2 bg-slate-50 border border-slate-200 rounded-lg font-medium">
+          <option value="">Todas las marcas</option>
+        </select>
+        <select id="filterTech" class="p-2 bg-slate-50 border border-slate-200 rounded-lg font-medium">
+          <option value="">Toda tecnología</option>
+          <option value="OLED">OLED</option>
+          <option value="INCELL">INCELL</option>
+          <option value="TFT">TFT</option>
+          <option value="Original">Original</option>
+          <option value="DEJI">DEJI</option>
+          <option value="TLIDA">TLIDA</option>
+        </select>
+        <select id="sortOrder" class="p-2 bg-slate-50 border border-slate-200 rounded-lg font-medium">
+          <option value="relevance">Orden: Relevancia</option>
+          <option value="price_asc">Precio: Menor a Mayor</option>
+          <option value="price_desc">Precio: Mayor a Menor</option>
+          <option value="name_asc">Nombre: A - Z</option>
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 border-b border-slate-100 pb-2">
+        <span id="resultsCount" class="font-bold text-slate-700">0 referencias</span>
+        <span id="approxWarning" class="hidden text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-semibold">
+          ⚠️ Incluye coincidencias aproximadas — verifica compatibilidad exacta del modelo antes de confirmar.
+        </span>
+      </div>
+
+      <!-- Results Area -->
+      <div id="resultsContainer" class="min-h-[300px]"></div>
+
+      <!-- Pagination -->
+      <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+        <button id="btnPrevPage" class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Anterior</button>
+        <span id="pageIndicator" class="font-mono text-slate-500">Página 1</span>
+        <button id="btnNextPage" class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold disabled:opacity-40">Siguiente</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: CARRITO FLOTANTE, NEUROVENTAS Y PROFORMA -->
+    <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-sm font-black text-slate-900">Tu Pedido Mayorista</h2>
+            <p id="cartMetaBadge" class="text-[11px] text-slate-500">0 referencias · 0 unidades</p>
+          </div>
+          <button id="btnClearCart" class="text-[11px] text-rose-600 hover:text-rose-800 font-semibold">Vaciar</button>
+        </div>
+
+        <!-- Neurosales Progress & Tier Banner -->
+        <div id="neuroTierBox" class="p-3 rounded-xl bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-200 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-teal-900">Nivel simulado: <span id="tierNameBadge" class="px-2 py-0.5 rounded bg-teal-600 text-white">Basic (0%)</span></span>
+            <span id="savingsBadge" class="font-mono font-bold text-emerald-700">Ahorro: $0.00</span>
+          </div>
+          <p id="neuroDynamicMsg" class="text-[11px] text-teal-800 font-medium"></p>
+          <div class="w-full bg-white rounded-full h-2 border border-teal-200 overflow-hidden">
+            <div id="tierProgressBar" class="bg-teal-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-[10px] text-slate-500">Simulación por volumen del pedido actual (no constituye categoría mensual acreditada).</p>
+        </div>
+
+        <!-- Cart Items -->
+        <div id="cartItemsContainer" class="max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs">
+          <p class="text-slate-400 italic py-4 text-center">Agrega repuestos del catálogo para calcular tu descuento.</p>
+        </div>
+
+        <!-- Totals Breakdown -->
+        <div id="cartTotalsBox" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5 text-xs">
+          <div class="flex justify-between text-slate-600"><span>Subtotal regular sin IVA</span><span id="sumRegularNoIva" class="font-mono font-semibold">$0.00</span></div>
+          <div class="flex justify-between text-emerald-700 font-semibold"><span>Descuento (<span id="sumTierLabel">Basic 0%</span>)</span><span id="sumDiscountNoIva" class="font-mono">-$0.00</span></div>
+          <div class="flex justify-between text-slate-800 font-bold"><span>Subtotal descontado sin IVA</span><span id="sumDiscountedNoIva" class="font-mono">$0.00</span></div>
+          <div class="flex justify-between text-slate-600"><span>IVA (15%)</span><span id="sumIvaAmount" class="font-mono">$0.00</span></div>
+          <div class="flex justify-between text-base font-black text-slate-900 pt-2 border-t border-slate-200"><span>Total Final</span><span id="sumFinalTotal" class="font-mono">$0.00</span></div>
+          <div class="flex justify-between text-[11px] text-emerald-700 font-bold"><span>Ahorro total con IVA</span><span id="sumSavingsWithIva" class="font-mono">$0.00</span></div>
+        </div>
+
+        <!-- Monthly/Annual Savings Simulator -->
+        <div id="savingsSimulatorBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1">
+          <div class="font-bold text-slate-700">Simulador de Ahorro (Estimación Referencial)</div>
+          <div class="flex justify-between text-slate-600"><span>Si realizas 4 pedidos/mes similares:</span><strong id="simMonthlySavings" class="text-emerald-700 font-mono">$0.00/mes</strong></div>
+          <div class="flex justify-between text-slate-600"><span>Proyección anual estimada:</span><strong id="simAnnualSavings" class="text-emerald-700 font-mono">$0.00/año</strong></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="space-y-2">
+          <button id="btnOpenProformaModal" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs shadow-sm transition cursor-pointer">
+            Generar Proforma / Cotización PDF
+          </button>
+          <button id="btnRequestDistributor" class="hidden w-full py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-xs transition cursor-pointer">
+            Solicitar Negociación Especial Distribuidor ($8,000+)
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL: BENEFICIOS Y CATEGORÍAS -->
+  <div id="modalBenefits" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 text-xs">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 class="font-black text-slate-900 text-sm">Categorías de Descuento Mayorista</h3>
+        <button id="btnCloseBenefitsModal" class="text-slate-400 hover:text-slate-700 font-bold text-base">✕</button>
+      </div>
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-100 text-slate-600 uppercase text-[10px]">
+            <th class="p-2">Categoría</th><th class="p-2">Compra Regular sin IVA</th><th class="p-2 text-right">Descuento</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr><td class="p-2 font-bold">Basic</td><td class="p-2">Desde $0</td><td class="p-2 text-right font-mono">0%</td></tr>
+          <tr><td class="p-2 font-bold">Bronze</td><td class="p-2">Desde $250</td><td class="p-2 text-right font-mono">2%</td></tr>
+          <tr><td class="p-2 font-bold">Silver</td><td class="p-2">Desde $500</td><td class="p-2 text-right font-mono">3%</td></tr>
+          <tr><td class="p-2 font-bold text-amber-700">Gold</td><td class="p-2">Desde $1,000</td><td class="p-2 text-right font-mono font-bold">5%</td></tr>
+          <tr><td class="p-2 font-bold text-indigo-700">Platinum</td><td class="p-2">Desde $2,000</td><td class="p-2 text-right font-mono font-bold">7%</td></tr>
+          <tr><td class="p-2 font-bold text-teal-700">Diamond</td><td class="p-2">Desde $4,000</td><td class="p-2 text-right font-mono font-bold">9%</td></tr>
+          <tr><td class="p-2 font-bold text-purple-700">Distribuidor</td><td class="p-2">Desde $8,000</td><td class="p-2 text-right font-semibold">Negociación especial</td></tr>
+        </tbody>
+      </table>
+      <p class="text-[11px] text-slate-500">Los descuentos se calculan sin IVA sobre el pedido actual de forma simulada. No son acumulativos ni retroactivos. Precios y stock sujetos a confirmación comercial.</p>
+    </div>
+  </div>
+
+  <!-- MODAL: GENERADOR DE PROFORMA PDF & WHATSAPP -->
+  <div id="modalProforma" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex justify-between items-center shrink-0">
+        <div>
+          <h3 class="text-sm font-bold">Proforma Comercial — TABLETPC PRO Mayoristas</h3>
+          <p class="text-[11px] text-slate-400">Completa tus datos para generar vista previa, descargar PDF o enviar por WhatsApp</p>
+        </div>
+        <button id="btnCloseProformaModal" class="text-slate-400 hover:text-white font-bold text-base">✕</button>
+      </div>
+
+      <div class="overflow-y-auto p-5 space-y-5 text-xs">
+        <!-- Customer Form -->
+        <form id="proformaClientForm" class="no-print grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div><label class="font-semibold block mb-1">Nombre *</label><input id="pfName" required placeholder="Nombre completo" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+          <div><label class="font-semibold block mb-1">Taller o Negocio *</label><input id="pfShop" required placeholder="Nombre del taller" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+          <div><label class="font-semibold block mb-1">Teléfono / WhatsApp *</label><input id="pfPhone" required placeholder="099..." class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+          <div><label class="font-semibold block mb-1">Correo electrónico</label><input id="pfEmail" type="email" placeholder="correo@ejemplo.com" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+          <div><label class="font-semibold block mb-1">Ciudad *</label><input id="pfCity" required value="Quito" class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+          <div><label class="font-semibold block mb-1">Cédula o RUC (Opcional)</label><input id="pfDocId" placeholder="17..." class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+          <div>
+            <label class="font-semibold block mb-1">Método de entrega</label>
+            <select id="pfDelivery" class="w-full p-2 bg-white border border-slate-200 rounded-lg">
+              <option value="Retiro en Sucursal 6 de Diciembre">Retiro en Sucursal 6 de Diciembre</option>
+              <option value="Envío por Servientrega / Courier">Envío por Servientrega / Courier</option>
+              <option value="Motorizado en Quito">Motorizado en Quito</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2"><label class="font-semibold block mb-1">Observaciones</label><input id="pfNotes" placeholder="Notas adicionales sobre modelos o entrega..." class="w-full p-2 bg-white border border-slate-200 rounded-lg"></div>
+        </form>
+
+        <!-- Printable Proforma Preview -->
+        <div id="printableProformaArea" class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3">
+            <div>
+              <div class="text-lg font-black text-slate-900">TABLETPC <span class="text-teal-600">PRO</span> MAYORISTAS</div>
+              <p class="text-[11px] text-slate-500">Sucursal 6 de Diciembre · WhatsApp Comercial: 096 337 5201</p>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] uppercase font-bold text-slate-400">Proforma Referencial</div>
+              <div id="pfPreviewCode" class="text-sm font-black font-mono text-slate-900">PRO-000001</div>
+              <div id="pfPreviewDates" class="text-[10px] text-slate-500"></div>
+            </div>
+          </div>
+
+          <div id="pfPreviewClientBox" class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 text-[11px]"></div>
+
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                <th class="p-2">SKU</th>
+                <th class="p-2">Descripción</th>
+                <th class="p-2 text-center">Cant.</th>
+                <th class="p-2 text-right">Unit. s/IVA</th>
+                <th class="p-2 text-center">Desc.</th>
+                <th class="p-2 text-right">Unit. Desc.</th>
+                <th class="p-2 text-right">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="pfPreviewItemsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+
+          <div id="pfPreviewTotalsBox" class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-1 text-right text-xs"></div>
+
+          <p class="text-[10px] text-slate-400 leading-relaxed border-t border-slate-100 pt-2">
+            <strong>Condiciones comerciales:</strong> Esta proforma es una cotización referencial y no constituye factura, venta confirmada, reserva de inventario ni ingreso de caja. Precios, descuentos y existencias sujetos a confirmación por parte de Sucursal 6 de Diciembre (096 337 5201). Vigencia: 48 horas.
+          </p>
+        </div>
+      </div>
+
+      <div class="no-print bg-slate-50 px-5 py-3.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+        <div class="flex flex-wrap gap-2">
+          <button id="btnDownloadProformaPdf" type="button" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl">Descargar PDF</button>
+          <button id="btnPrintProforma" type="button" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl">Imprimir</button>
+          <button id="btnCopyProformaSummary" type="button" class="px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl">Copiar Resumen</button>
+          <button id="btnShareProformaWa" type="button" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">Enviar por WhatsApp</button>
+        </div>
+        <button id="btnModifyOrder" type="button" class="px-3.5 py-2 border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold rounded-xl">Modificar Pedido</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="catalog.js"></script>
+  <script src="searchEngine.js"></script>
+  <script src="pricingEngine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
