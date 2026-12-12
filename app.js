@@ -326,16 +326,72 @@
     const badge = document.getElementById('pfWarrantySelectedBadge');
     if (badge) badge.classList.toggle('hidden', !extras.hasExtendedWarranty);
 
+    const regularWithIva = Math.round(calc.regular_subtotal_without_iva * (1 + calc.iva_rate) * 100) / 100;
+    const annualEstSavings = Math.round(calc.savings_with_iva * 12 * 100) / 100;
+    const nextTierHint = calc.next_tier
+      ? `Agrega <strong>${money(calc.amount_to_next_tier)}</strong> s/IVA para subir a <strong>${esc(calc.next_tier.name)} (${calc.next_tier.discountPct}% OFF)</strong>.`
+      : '¡Alcanzaste el nivel máximo automático <strong>Diamond (9% OFF)</strong>!';
+
     document.getElementById('pfPreviewTotalsBox').innerHTML = `
-      <div>Subtotal regular sin IVA: <span class="font-mono font-semibold">${money(calc.regular_subtotal_without_iva)}</span></div>
-      <div class="text-emerald-700">Descuento (${esc(calc.tier)} ${calc.discount_pct}%): <span class="font-mono font-bold">-${money(calc.discount_amount_without_iva)}</span></div>
-      <div>Subtotal descontado sin IVA: <span class="font-mono font-bold">${money(calc.discounted_subtotal_without_iva)}</span></div>
-      <div>IVA (15%): <span class="font-mono font-semibold">${money(calc.iva_amount)}</span></div>
-      <div>Total Productos con IVA: <span class="font-mono font-semibold">${money(calc.final_total_with_iva)}</span></div>
-      <div>Envío / Courier: <span class="font-mono font-semibold">${extras.shippingCost > 0 ? `+${money(extras.shippingCost)}` : '$0.00 (Retiro / Por confirmar)'}</span></div>
-      ${extras.hasExtendedWarranty ? `<div class="text-amber-800">Garantía Extendida (1 mes): <span class="font-mono font-semibold">+${money(extras.extendedWarrantyCost)}</span></div>` : ''}
-      <div class="text-base font-black text-slate-900 pt-1 border-t border-slate-200">Total Final: <span class="font-mono">${money(extras.finalTotalWithExtras)}</span></div>
-      <div class="text-emerald-700 font-bold">Ahorro total con IVA: <span class="font-mono">${money(calc.savings_with_iva)}</span></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch text-left">
+        <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-3.5 flex flex-col justify-between space-y-2">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wide">
+              ${calc.discount_pct > 0 ? `Nivel ${esc(calc.tier)} · ${calc.discount_pct}% OFF aplicado` : `Nivel ${esc(calc.tier)} · Tarifa Mayorista`}
+            </div>
+            <div class="text-sm font-black text-emerald-950">
+              ${calc.savings_with_iva > 0
+                ? `¡Estás ahorrando <span class="text-emerald-700 font-mono text-base">${money(calc.savings_with_iva)}</span> en este pedido!`
+                : 'Suma $250 s/IVA para activar tu primer descuento mayorista (Bronze 2%)'}
+            </div>
+            ${calc.savings_with_iva > 0
+              ? `<div class="text-[11px] text-emerald-900">Precio normal con IVA: <span class="line-through text-slate-500 font-mono">${money(regularWithIva)}</span> → Solo pagas <strong class="font-mono">${money(calc.final_total_with_iva)}</strong> en productos.</div>`
+              : ''}
+          </div>
+          <div class="pt-2 border-t border-emerald-200/80 space-y-1 text-[10px] text-emerald-900">
+            <div>${nextTierHint}</div>
+            ${annualEstSavings > 0
+              ? `<div class="text-teal-800">Proyección estimada: manteniendo este pedido mensual ahorrarías aprox. <strong class="font-mono">${money(annualEstSavings)}/año</strong>.</div>`
+              : ''}
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
+          <div class="flex justify-between text-slate-600">
+            <span>Valor normal repuestos (sin IVA)</span>
+            <span class="font-mono font-semibold">${money(calc.regular_subtotal_without_iva)}</span>
+          </div>
+          <div class="flex justify-between text-emerald-700 font-bold">
+            <span>Tu descuento ${esc(calc.tier)} (${calc.discount_pct}%)</span>
+            <span class="font-mono">-${money(calc.discount_amount_without_iva)}</span>
+          </div>
+          <div class="flex justify-between text-slate-800 font-semibold border-t border-slate-100 pt-1">
+            <span>Subtotal neto con descuento (sin IVA)</span>
+            <span class="font-mono">${money(calc.discounted_subtotal_without_iva)}</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>IVA (${Math.round(calc.iva_rate * 100)}%)</span>
+            <span class="font-mono">${money(calc.iva_amount)}</span>
+          </div>
+          <div class="flex justify-between text-slate-800 font-semibold">
+            <span>Total repuestos (IVA incluido)</span>
+            <span class="font-mono">${money(calc.final_total_with_iva)}</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Envío / Courier</span>
+            <span class="font-mono">${extras.shippingCost > 0 ? `+${money(extras.shippingCost)}` : '$0.00 (Retiro / Por confirmar)'}</span>
+          </div>
+          ${extras.hasExtendedWarranty ? `
+          <div class="flex justify-between text-amber-800 font-semibold">
+            <span>Garantía Extendida (1 mes)</span>
+            <span class="font-mono">+${money(extras.extendedWarrantyCost)}</span>
+          </div>` : ''}
+          <div class="flex justify-between items-center bg-slate-900 text-white rounded-lg px-3 py-2 mt-1.5">
+            <span class="font-bold uppercase tracking-wide text-[11px]">Total a Pagar</span>
+            <span class="text-base font-black font-mono">${money(extras.finalTotalWithExtras)}</span>
+          </div>
+        </div>
+      </div>
     `;
     return { code, calc, extras };
   }
