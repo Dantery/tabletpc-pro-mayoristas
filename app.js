@@ -7,6 +7,7 @@
   const STORAGE_ZERO_SEARCH_KEY = 'tabletpc_pro_zero_searches_v1';
   const PAGE_SIZE = 24;
   let currentIdempotencyKey = null;
+  let currentProformaCode = null;
 
   const Search = window.TabletPCSearchEngine;
   const Pricing = window.TabletPCPricingEngine;
@@ -336,7 +337,10 @@
     const laborPctLabel = document.getElementById('pfLaborDiscountLabel');
     if (laborPctLabel) laborPctLabel.textContent = `${extras.laborDiscountPct}%`;
 
-    const code = `PRO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(100 + Math.random() * 900))}`;
+    if (!currentProformaCode) {
+      currentProformaCode = `PRO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(100 + Math.random() * 900))}`;
+    }
+    const code = currentProformaCode;
     document.getElementById('pfPreviewCode').textContent = code;
     document.getElementById('pfPreviewDates').textContent = `Emisión: ${new Date().toLocaleDateString('es-EC')} · Vigencia: 48 horas`;
 
@@ -691,7 +695,8 @@
       clearTimeout(timer);
       const data = await res.json();
       if (data.success && data.quote?.quote_number) {
-        document.getElementById('pfPreviewCode').textContent = data.quote.quote_number;
+        currentProformaCode = data.quote.quote_number;
+        document.getElementById('pfPreviewCode').textContent = currentProformaCode;
         if (!data.deduplicated) {
           showToast(`Proforma ${data.quote.quote_number} registrada en Hunluv Operaciones.`);
         }
@@ -710,6 +715,7 @@
   document.getElementById('btnOpenProformaModal').addEventListener('click', () => {
     if (state.cart.size === 0) return showToast('Agrega al menos un repuesto al pedido primero.', true);
     currentIdempotencyKey = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    currentProformaCode = `PRO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(100 + Math.random() * 900))}`;
     renderProformaPreview();
     document.getElementById('modalProforma').classList.remove('hidden');
   });
