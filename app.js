@@ -804,14 +804,19 @@
       total_with_iva: calc.final_total_with_iva
     });
     if (typeof window.html2pdf === 'function') {
-      window.html2pdf().set({
-        margin: [8, 8, 10, 8],
-        filename: `${code}.pdf`,
-        image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }).from(el).save();
+      el.classList.add('tp-pdf-exporting');
+      try {
+        await window.html2pdf().set({
+          margin: [6, 7, 7, 7],
+          filename: `${code}.pdf`,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, windowWidth: 794 },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(el).save();
+      } finally {
+        el.classList.remove('tp-pdf-exporting');
+      }
     } else {
       window.print();
     }

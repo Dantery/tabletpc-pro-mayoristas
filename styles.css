@@ -27,9 +27,48 @@ body {
   page-break-inside: avoid;
 }
 
+/* Compact A4 PDF export mode (applies during html2pdf capture) */
+.tp-pdf-exporting {
+  width: 194mm !important;
+  max-width: 194mm !important;
+  padding: 6px 8px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+}
+
+.tp-pdf-exporting > * + * {
+  margin-top: 6px !important;
+}
+
+.tp-pdf-exporting .no-print {
+  display: none !important;
+}
+
+.tp-pdf-exporting [data-component="SavingsHero"],
+.tp-pdf-exporting [data-component="MembershipProgress"],
+.tp-pdf-exporting [data-component="NextBenefitOpportunity"],
+.tp-pdf-exporting [data-component="PaymentMethods"],
+.tp-pdf-exporting [data-component="TrustCenter"],
+.tp-pdf-exporting [data-component="BrandShowcase"] {
+  padding: 7px 9px !important;
+}
+
+.tp-pdf-exporting #pfPreviewClientBox,
+.tp-pdf-exporting #pfPreviewTotalsBox {
+  padding: 7px 9px !important;
+}
+
+.tp-pdf-exporting .tp-proforma-table th,
+.tp-pdf-exporting .tp-proforma-table td {
+  padding: 4px 6px !important;
+  font-size: 9.5px !important;
+}
+
 @page {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 7mm;
 }
 
 @media print {
@@ -54,5 +93,13 @@ body {
   #printableProformaArea {
     border: none !important;
     padding: 0 !important;
+  }
+  #printableProformaArea > * + * {
+    margin-top: 6px !important;
+  }
+  #printableProformaArea .tp-proforma-table th,
+  #printableProformaArea .tp-proforma-table td {
+    padding: 4px 6px !important;
+    font-size: 9.5px !important;
   }
 }
