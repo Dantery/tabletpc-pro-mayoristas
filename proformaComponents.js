@@ -129,7 +129,7 @@
   }
 
   /**
-   * 5. MembershipProgress: Accessible progress bar & clear distinction of quote-level benefit.
+   * 5 & 6 Combined: Compact Level Progress + Next Benefit Opportunity strip (reduces visual clutter).
    */
   function renderMembershipProgress(calc, tiers) {
     const sorted = [...(tiers || [])].sort((a, b) => a.minWithoutIva - b.minWithoutIva);
@@ -139,56 +139,42 @@
     const style = TIER_STYLES[calc.tier] || TIER_STYLES.Basic;
 
     return `
-      <section data-component="MembershipProgress" class="tp-avoid-break rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+      <section data-component="MembershipProgress" class="tp-avoid-break rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 space-y-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span class="font-bold text-slate-900">Escala Comercial Aplicada: <span class="${style.accent}">${esc(calc.tier)} (${calc.discount_pct}%)</span></span>
-          <span class="font-mono text-slate-600">${calc.next_tier ? `Siguiente: ${esc(calc.next_tier)} (${calc.next_tier_discount_pct}%)` : 'Nivel máximo automático (Diamond 9%)'}</span>
+          <span class="font-bold text-slate-900">
+            Nivel de Cotización: <span class="${style.accent}">${esc(calc.tier)} (${calc.discount_pct}% OFF)</span>
+          </span>
+          <span class="text-[10px] text-slate-600">
+            ${calc.next_tier
+              ? `Te faltan <strong class="font-mono text-blue-700">${money(calc.amount_to_next_tier)}</strong> s/IVA para <strong>${esc(calc.next_tier)} (${calc.next_tier_discount_pct}% OFF)</strong>`
+              : '¡Nivel máximo automático alcanzado (9% OFF)!' }
+          </span>
         </div>
-        <div role="progressbar" aria-label="Progreso hacia el siguiente nivel mayorista" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" class="w-full rounded-full overflow-hidden border border-slate-200" style="height:10px;background-color:#E2E8F0;">
+        <div role="progressbar" aria-label="Progreso hacia el siguiente nivel mayorista" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" class="w-full rounded-full overflow-hidden border border-slate-200" style="height:8px;background-color:#E2E8F0;">
           <div class="h-full ${style.bar} transition-all duration-300" style="width:${pct}%;height:100%;background-color:${style.hex};"></div>
         </div>
-        <div class="flex flex-wrap justify-between gap-2 text-[10px] text-slate-600">
-          <span>Volumen regular s/IVA: <strong class="font-mono text-slate-800">${money(calc.regular_subtotal_without_iva)}</strong></span>
-          <span>${calc.next_tier ? `Faltan <strong class="font-mono text-blue-700">${money(calc.amount_to_next_tier)}</strong> s/IVA para umbral ${money(targetMin)} (${pct}%)` : '100% completado · +$8,000 elegible para Distribuidor'}</span>
-        </div>
-        <div class="text-[9px] text-slate-400">Beneficio aplicado al volumen de esta cotización (no constituye membresía mensual permanente).</div>
       </section>
     `;
   }
 
   /**
-   * 6. NextBenefitOpportunity: Transparent comparison between current order & next tier.
+   * 6. NextBenefitOpportunity: Concise single-strip callout (only shown on screen when a next tier exists).
    */
   function renderNextBenefitOpportunity(calc) {
     if (!calc.next_tier) return '';
     const nextSubtotal = round2(calc.regular_subtotal_without_iva + calc.amount_to_next_tier);
     const nextDiscountPct = Number(calc.next_tier_discount_pct || 0);
-    const nextDiscountNoIva = round2(nextSubtotal * (nextDiscountPct / 100));
-    const nextNetNoIva = round2(nextSubtotal - nextDiscountNoIva);
-    const nextIva = round2(nextNetNoIva * calc.iva_rate);
-    const nextTotalWithIva = round2(nextNetNoIva + nextIva);
-    const nextRegularWithIva = round2(nextSubtotal * (1 + calc.iva_rate));
-    const nextSavingsWithIva = round2(nextRegularWithIva - nextTotalWithIva);
+    const nextNetNoIva = round2(nextSubtotal * (1 - nextDiscountPct / 100));
+    const nextTotalWithIva = round2(nextNetNoIva * (1 + calc.iva_rate));
+    const nextSavingsWithIva = round2(nextSubtotal * (1 + calc.iva_rate) - nextTotalWithIva);
 
     return `
-      <section data-component="NextBenefitOpportunity" class="tp-avoid-break rounded-xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-2.5 text-[11px]">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="font-extrabold text-slate-900">Oportunidad de Subir a Nivel ${esc(calc.next_tier)} (${nextDiscountPct}% OFF)</div>
-          <span class="px-2 py-0.5 rounded bg-blue-600 text-white font-mono text-[10px] font-bold">+${money(calc.amount_to_next_tier)} s/IVA</span>
+      <section data-component="NextBenefitOpportunity" class="no-print tp-avoid-break rounded-xl border border-blue-200 bg-blue-50/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div>
+          <span class="font-extrabold text-slate-900">¿Quieres subir a ${esc(calc.next_tier)} (${nextDiscountPct}% OFF)?</span>
+          <span class="text-slate-700"> Agrega <strong class="font-mono text-blue-700">${money(calc.amount_to_next_tier)}</strong> s/IVA y tu ahorro subiría a <strong class="font-mono text-emerald-700">${money(nextSavingsWithIva)}</strong>.</span>
         </div>
-        <div class="grid grid-cols-2 gap-2 bg-white rounded-lg border border-blue-100 p-2.5 text-[10px]">
-          <div>
-            <div class="text-slate-500 font-semibold">Pedido Actual (${esc(calc.tier)} ${calc.discount_pct}%)</div>
-            <div class="font-mono font-bold text-slate-800">Total c/IVA: ${money(calc.final_total_with_iva)}</div>
-            <div class="font-mono text-emerald-700">Ahorro: ${money(calc.savings_with_iva)}</div>
-          </div>
-          <div class="border-l border-blue-100 pl-2">
-            <div class="text-blue-700 font-semibold">Alcanzando ${esc(calc.next_tier)} (${nextDiscountPct}%)</div>
-            <div class="font-mono font-bold text-slate-900">Total est. c/IVA: ${money(nextTotalWithIva)}</div>
-            <div class="font-mono text-emerald-700 font-bold">Ahorro est.: ${money(nextSavingsWithIva)}</div>
-          </div>
-        </div>
-        <button id="btnExploreNextTier" type="button" class="no-print w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] transition cursor-pointer">
+        <button id="btnExploreNextTier" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] transition cursor-pointer shrink-0">
           EXPLORAR PRODUCTOS PARA MEJORAR MI BENEFICIO
         </button>
       </section>
@@ -243,33 +229,32 @@
   }
 
   /**
-   * 9 & 10. PaymentMethods + TrustCenter: Verifiable store data & copyable bank accounts.
+   * 9 & 10. PaymentMethods + TrustCenter: Scannable, concise, and verifiable.
    */
   function renderPaymentAndTrustCenter(hasExtendedWarranty) {
     return `
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[10px] leading-relaxed">
-        <section data-component="PaymentMethods" class="tp-avoid-break bg-sky-50/70 border border-sky-200 rounded-xl p-3 space-y-1.5">
-          <div class="font-extrabold text-slate-900 uppercase tracking-wide">Medios de Pago Autorizados</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[10px] leading-snug">
+        <section data-component="PaymentMethods" class="tp-avoid-break bg-sky-50/60 border border-sky-200 rounded-xl p-2.5 space-y-1">
+          <div class="font-extrabold text-slate-900 uppercase tracking-wide text-[9.5px]">Medios de Pago Autorizados</div>
           <div><strong>Titular:</strong> Alex Fabián Barreno · <strong>RUC:</strong> 1720101052001</div>
-          <div class="flex items-center justify-between gap-2 bg-white/80 px-2 py-1 rounded border border-sky-100">
-            <span><strong>Banco Pichincha (Aho.):</strong> <span class="font-mono font-bold">2212782050</span></span>
+          <div class="flex items-center justify-between gap-2 bg-white/90 px-2 py-0.5 rounded border border-sky-100">
+            <span><strong>Pichincha (Aho.):</strong> <span class="font-mono font-bold">2212782050</span></span>
             <button type="button" data-copy-bank="2212782050" class="no-print px-1.5 py-0.5 rounded bg-sky-600 text-white font-bold text-[9px] cursor-pointer">Copiar</button>
           </div>
-          <div class="flex items-center justify-between gap-2 bg-white/80 px-2 py-1 rounded border border-sky-100">
+          <div class="flex items-center justify-between gap-2 bg-white/90 px-2 py-0.5 rounded border border-sky-100">
             <span><strong>Produbanco (Aho.):</strong> <span class="font-mono font-bold">12000273711</span></span>
             <button type="button" data-copy-bank="12000273711" class="no-print px-1.5 py-0.5 rounded bg-sky-600 text-white font-bold text-[9px] cursor-pointer">Copiar</button>
           </div>
-          <div><strong>Tarjeta de Crédito / Payphone:</strong> Solicitar link de pago (+ recargo aplicable).</div>
-          <div class="text-[9px] text-slate-600">Confirma disponibilidad y condiciones con un asesor antes de realizar tu transferencia. Comprobantes al <a href="https://wa.me/593963375201" target="_blank" rel="noopener" class="text-sky-700 font-bold underline">096 337 5201</a> o <span class="font-mono">alexx8846@hotmail.com</span>.</div>
+          <div class="text-[9.5px] text-slate-600"><strong>Payphone / Tarjeta:</strong> Link de pago (+ recargo). Confirmar stock antes de transferir · Comprobantes: <a href="https://wa.me/593963375201" target="_blank" rel="noopener" class="text-sky-700 font-bold underline">096 337 5201</a>.</div>
         </section>
 
-        <section data-component="TrustCenter" class="tp-avoid-break bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-1">
-          <div class="font-extrabold text-amber-950 uppercase tracking-wide">Respaldo y Políticas de Garantía</div>
-          <div><strong>Repuestos (Estándar):</strong> Probar antes de instalar. Debe conservar sellos, plásticos protectores intactos y no presentar daños físicos, humedad ni pegamento.</div>
-          <div><strong>Envíos a Provincias (48 horas):</strong> Garantía de 48 horas desde la recepción con <strong>registro y validación obligatoria en video</strong>, manteniendo la integridad de sellos y plásticos protectores.</div>
-          <div><strong>Envíos por Garantía:</strong> El envío de retorno hacia nuestra sucursal es responsabilidad del cliente; el envío de retorno al cumplirse la garantía aprobada corre por cuenta de TabletPc.ec.</div>
-          <div><strong>Garantía Extendida (+$10.00 / 1 mes):</strong> Cobertura ampliada de 1 mes adicional sobre el funcionamiento del repuesto/servicio (no cubre golpes, trizaduras ni humedad).</div>
-          <div id="pfWarrantySelectedBadge" class="${hasExtendedWarranty ? '' : 'hidden '}mt-1 px-2 py-0.5 bg-amber-200/80 text-amber-950 font-bold rounded inline-block">✓ Garantía Extendida 1 mes ($10.00) incluida en esta proforma</div>
+        <section data-component="TrustCenter" class="tp-avoid-break bg-amber-50/60 border border-amber-200 rounded-xl p-2.5 space-y-1">
+          <div class="font-extrabold text-amber-950 uppercase tracking-wide text-[9.5px]">Garantías y Respaldo TabletPc.ec</div>
+          <div>• <strong>Estándar:</strong> Probar antes de instalar (sellos/plásticos intactos; sin daños físicos, humedad ni pegamento).</div>
+          <div>• <strong>Provincias (48h):</strong> Válida con <strong>video de prueba obligatorio</strong> y sellos intactos.</div>
+          <div>• <strong>Retornos:</strong> Envío al local por el cliente; envío de retorno aprobado por TabletPc.ec.</div>
+          <div>• <strong>Extendida (+$10 / 1 mes):</strong> Cubre funcionamiento (no golpes, trizaduras ni humedad).</div>
+          <div id="pfWarrantySelectedBadge" class="${hasExtendedWarranty ? '' : 'hidden '}px-2 py-0.5 bg-amber-200/80 text-amber-950 font-bold rounded inline-block">✓ Garantía Extendida 1 mes ($10.00) incluida</div>
         </section>
       </div>
     `;
@@ -370,18 +355,22 @@
     ];
 
     return `
-      <section data-component="BrandShowcase" class="tp-avoid-break ${compact ? 'bg-slate-50 border border-slate-200 rounded-lg p-2.5' : 'max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4'}">
-        <div class="${compact ? 'space-y-1.5' : 'bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'}">
-          <div class="${compact ? 'text-[9px] font-extrabold uppercase tracking-wider text-slate-500' : 'text-[11px] font-extrabold uppercase tracking-wider text-slate-500 shrink-0'}">
-            Marcas y Líneas Oficiales
+      <section data-component="BrandShowcase" class="tp-avoid-break ${compact ? 'bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5' : 'max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4'}">
+        <div class="${compact ? 'flex flex-wrap items-center justify-between gap-2' : 'bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'}">
+          <div class="${compact ? 'text-[8.5px] font-extrabold uppercase tracking-wider text-slate-500 shrink-0' : 'text-[11px] font-extrabold uppercase tracking-wider text-slate-500 shrink-0'}">
+            ${compact ? 'Líneas Oficiales:' : 'Marcas y Líneas Oficiales'}
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 ${compact ? '' : 'flex-1'}">
-            ${brands.map(b => `
-              <div class="flex items-center justify-between gap-2 ${compact ? 'bg-white border border-slate-200 rounded-lg px-2.5 py-1.5' : 'bg-slate-50 border border-slate-200 rounded-xl px-3 py-2'}">
-                <img src="${esc(b.img)}" alt="Logo ${esc(b.name)}" class="${compact ? 'h-5 max-w-[80px]' : 'h-7 max-w-[110px]'} object-contain shrink-0">
+          <div class="${compact ? 'flex flex-wrap items-center gap-3 flex-1 justify-end' : 'grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1'}">
+            ${brands.map(b => compact ? `
+              <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded px-2 py-1">
+                <img src="${esc(b.img)}" alt="Logo ${esc(b.name)}" class="h-4 max-w-[68px] object-contain shrink-0">
+              </div>
+            ` : `
+              <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                <img src="${esc(b.img)}" alt="Logo ${esc(b.name)}" class="h-7 max-w-[110px] object-contain shrink-0">
                 <div class="min-w-0 text-right">
-                  <div class="${compact ? 'text-[9px]' : 'text-[11px]'} font-black tracking-tight text-slate-900 leading-none">${esc(b.name)}</div>
-                  <div class="${compact ? 'text-[8px]' : 'text-[9px]'} text-slate-500 truncate mt-0.5">${esc(b.subtitle)}</div>
+                  <div class="text-[11px] font-black tracking-tight text-slate-900 leading-none">${esc(b.name)}</div>
+                  <div class="text-[9px] text-slate-500 truncate mt-0.5">${esc(b.subtitle)}</div>
                 </div>
               </div>
             `).join('')}
