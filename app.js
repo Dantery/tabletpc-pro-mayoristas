@@ -329,7 +329,7 @@
     const regularWithIva = Math.round(calc.regular_subtotal_without_iva * (1 + calc.iva_rate) * 100) / 100;
     const annualEstSavings = Math.round(calc.savings_with_iva * 12 * 100) / 100;
     const nextTierHint = calc.next_tier
-      ? `Agrega <strong>${money(calc.amount_to_next_tier)}</strong> s/IVA para subir a <strong>${esc(calc.next_tier.name)} (${calc.next_tier.discountPct}% OFF)</strong>.`
+      ? `Agrega <strong>${money(calc.amount_to_next_tier)}</strong> s/IVA para subir a <strong>${esc(calc.next_tier)} (${calc.next_tier_discount_pct}% OFF)</strong>.`
       : '¡Alcanzaste el nivel máximo automático <strong>Diamond (9% OFF)</strong>!';
 
     document.getElementById('pfPreviewTotalsBox').innerHTML = `
