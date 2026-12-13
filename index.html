@@ -49,10 +49,32 @@
           <h2 class="text-base font-black text-slate-900">Catálogo Digital de Repuestos</h2>
           <p class="text-xs text-slate-500">Precios referenciales con y sin IVA. Descuentos simulados por volumen del pedido actual.</p>
         </div>
-        <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs">
-          <button id="btnViewCompact" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white transition">Vista Compacta</button>
-          <button id="btnViewCards" class="px-3 py-1.5 rounded-lg font-bold text-slate-600 hover:text-slate-900 transition">Tarjetas</button>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button id="btnToggleCustomProduct" type="button" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold transition cursor-pointer">
+            + Producto No Registrado
+          </button>
+          <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs">
+            <button id="btnViewCompact" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white transition">Vista Compacta</button>
+            <button id="btnViewCards" class="px-3 py-1.5 rounded-lg font-bold text-slate-600 hover:text-slate-900 transition">Tarjetas</button>
+          </div>
         </div>
+      </div>
+
+      <!-- Inline Panel: Agregar Producto Nuevo (No en base de datos) -->
+      <div id="customProductPanel" class="hidden bg-teal-50/70 border border-teal-200 rounded-xl p-3.5 space-y-2.5 text-xs">
+        <div class="flex justify-between items-center">
+          <span class="font-bold text-teal-950">Registrar y Agregar Producto Nuevo (No en catálogo)</span>
+          <button id="btnCloseCustomProduct" type="button" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+          <input id="cpSku" placeholder="Código / SKU *" class="p-2 bg-white border border-teal-200 rounded-lg font-mono uppercase">
+          <input id="cpName" placeholder="Descripción del producto *" class="sm:col-span-2 p-2 bg-white border border-teal-200 rounded-lg">
+          <input id="cpPrice" type="number" min="0.01" step="0.01" placeholder="Valor c/IVA ($) *" class="p-2 bg-white border border-teal-200 rounded-lg font-mono">
+          <input id="cpQty" type="number" min="1" value="1" placeholder="Cant." class="p-2 bg-white border border-teal-200 rounded-lg font-mono text-center">
+        </div>
+        <button id="btnAddCustomProduct" type="button" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg cursor-pointer">
+          Agregar a Proforma y Catálogo
+        </button>
       </div>
 
       <!-- Search Bar + Autocomplete -->

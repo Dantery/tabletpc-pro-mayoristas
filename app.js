@@ -14,7 +14,8 @@
   const Search = window.TabletPCSearchEngine;
   const Pricing = window.TabletPCPricingEngine;
   const ProformaUI = window.TabletPCProformaUI;
-  const CATALOG = Array.isArray(window.MASTER_CATALOG) ? window.MASTER_CATALOG : [];
+  const CATALOG = Array.isArray(window.MASTER_CATALOG) ? [...window.MASTER_CATALOG] : [];
+  const STORAGE_CUSTOM_PRODS_KEY = 'tabletpc_pro_custom_products_v1';
 
   const money = (n) => `$${Number(n || 0).toFixed(2)}`;
   const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +31,42 @@
     cart: new Map()
   };
 
-  const searchIndex = Search.createSearchIndex(CATALOG);
+  let searchIndex = Search.createSearchIndex(CATALOG);
+
+  function mergeCustomProductsIntoCatalog(list) {
+    if (!Array.isArray(list) || list.length === 0) return;
+    let added = false;
+    for (const cp of list) {
+      const cleanSku = String(cp.sku || '').trim().toUpperCase();
+      if (!cleanSku) continue;
+      const idx = CATALOG.findIndex(x => x.sku === cleanSku);
+      const normalized = {
+        id: cp.id || `wcp-${cleanSku}`,
+        sku: cleanSku,
+        name: cp.name,
+        category: cp.category || 'Personalizado',
+        brand: cp.brand || 'Genérico / Taller',
+        model: cp.name,
+        technology: 'Personalizado',
+        price_with_iva: Number(cp.price_with_iva),
+        price_without_iva: Pricing.calculatePriceWithoutIva(Number(cp.price_with_iva), 0.15),
+        is_custom: true
+      };
+      if (idx >= 0) CATALOG[idx] = normalized;
+      else CATALOG.unshift(normalized);
+      added = true;
+    }
+    if (added) {
+      searchIndex = Search.createSearchIndex(CATALOG);
+      populateFilterSelects();
+      renderResults();
+    }
+  }
+
+  try {
+    const localCustom = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_PRODS_KEY) || '[]');
+    mergeCustomProductsIntoCatalog(localCustom);
+  } catch {}
 
   function loadCart() {
     try {
@@ -664,7 +700,11 @@
     const items = [];
     for (const [id, quantity] of state.cart.entries()) {
       const p = CATALOG.find(x => x.id === id);
-      if (p) items.push({ product_id: p.id, sku: p.sku, quantity });
+      if (p) {
+        items.push(p.is_custom
+          ? { product_id: p.id, sku: p.sku, name: p.name, price_with_iva: p.price_with_iva, category: p.category, is_custom: true, quantity }
+          : { product_id: p.id, sku: p.sku, quantity });
+      }
     }
     try {
       const extras = getProformaExtras(getCartCalc());
@@ -957,6 +997,72 @@
   const portalBrandsStrip = document.getElementById('portalBrandsStrip');
   if (portalBrandsStrip && ProformaUI?.renderBrandShowcase) {
     portalBrandsStrip.innerHTML = ProformaUI.renderBrandShowcase({ compact: false });
+  }
+
+  const customPanel = document.getElementById('customProductPanel');
+  document.getElementById('btnToggleCustomProduct')?.addEventListener('click', () => {
+    customPanel?.classList.toggle('hidden');
+  });
+  document.getElementById('btnCloseCustomProduct')?.addEventListener('click', () => {
+    customPanel?.classList.add('hidden');
+  });
+  document.getElementById('btnAddCustomProduct')?.addEventListener('click', () => {
+    const sku = (document.getElementById('cpSku')?.value || '').trim().toUpperCase();
+    const name = (document.getElementById('cpName')?.value || '').trim();
+    const priceWithIva = Math.round(Number(document.getElementById('cpPrice')?.value) * 100) / 100;
+    const qty = Math.max(1, Math.min(9999, Math.floor(Number(document.getElementById('cpQty')?.value) || 1)));
+
+    if (!sku) return showToast('Ingresa el Código / SKU del producto.', true);
+    if (!name) return showToast('Ingresa la descripción del producto.', true);
+    if (!Number.isFinite(priceWithIva) || priceWithIva <= 0) return showToast('Ingresa un valor con IVA mayor a $0.00.', true);
+
+    const newProd = {
+      id: `wcp-${sku}`,
+      sku,
+      name,
+      category: 'Personalizado',
+      brand: 'Genérico / Taller',
+      price_with_iva: priceWithIva,
+      is_custom: true
+    };
+    mergeCustomProductsIntoCatalog([newProd]);
+    try {
+      const existingLocal = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_PRODS_KEY) || '[]').filter(x => x.sku !== sku);
+      existingLocal.unshift(newProd);
+      localStorage.setItem(STORAGE_CUSTOM_PRODS_KEY, JSON.stringify(existingLocal.slice(0, 100)));
+    } catch {}
+
+    const addedProd = CATALOG.find(x => x.sku === sku);
+    if (addedProd) {
+      state.cart.set(addedProd.id, Math.min(9999, (state.cart.get(addedProd.id) || 0) + qty));
+      renderCart();
+    }
+    document.getElementById('cpSku').value = '';
+    document.getElementById('cpName').value = '';
+    document.getElementById('cpPrice').value = '';
+    document.getElementById('cpQty').value = '1';
+    customPanel?.classList.add('hidden');
+    showToast(`Producto ${sku} agregado a la proforma y al catálogo.`);
+  });
+
+  if (API_BASE) {
+    fetch(`${API_BASE}/api/wholesale/public/custom-products`)
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && Array.isArray(d.items)) {
+          mergeCustomProductsIntoCatalog(d.items);
+          const addSku = new URLSearchParams(window.location.search).get('addSku');
+          if (addSku) {
+            const match = CATALOG.find(p => p.sku.toUpperCase() === addSku.trim().toUpperCase());
+            if (match) {
+              state.cart.set(match.id, Math.min(9999, (state.cart.get(match.id) || 0) + 1));
+              renderCart();
+              showToast(`Producto ${match.sku} cargado desde Hunluv Operaciones.`);
+            }
+          }
+        }
+      })
+      .catch(() => {});
   }
 
   renderResults();
