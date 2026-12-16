@@ -1061,6 +1061,79 @@
     showToast(`Producto ${sku} agregado a la proforma y al catálogo.`);
   });
 
+  async function loadQuoteFromUrlParam() {
+    if (!API_BASE) return;
+    const sp = new URLSearchParams(window.location.search);
+    const quoteCode = sp.get('quote');
+    if (!quoteCode) return;
+    const autoDownload = sp.get('autoDownload') === '1' || sp.get('autoDownload') === 'true';
+    try {
+      const res = await fetch(`${API_BASE}/api/wholesale/public/quotes/${encodeURIComponent(quoteCode)}`);
+      const data = await res.json();
+      if (!data.success || !data.quote) {
+        showToast(data.error || `No se encontró la proforma ${quoteCode}`, true);
+        return;
+      }
+      const q = data.quote;
+      state.cart.clear();
+      const customItemsToMerge = [];
+      for (const it of q.items || []) {
+        const skuUpper = String(it.sku || '').trim().toUpperCase();
+        let prod = CATALOG.find(p => p.sku.toUpperCase() === skuUpper);
+        if (!prod) {
+          customItemsToMerge.push({
+            id: it.product_id || `wcp-${skuUpper}`,
+            sku: skuUpper,
+            name: it.name,
+            price_with_iva: Number(it.price_with_iva || 0)
+          });
+        }
+      }
+      if (customItemsToMerge.length) {
+        mergeCustomProductsIntoCatalog(customItemsToMerge);
+      }
+      for (const it of q.items || []) {
+        const skuUpper = String(it.sku || '').trim().toUpperCase();
+        const prod = CATALOG.find(p => p.sku.toUpperCase() === skuUpper);
+        if (prod) {
+          state.cart.set(prod.id, Math.max(1, Number(it.quantity || 1)));
+        }
+      }
+
+      if (document.getElementById('pfQuoteType') && q.quote_type) document.getElementById('pfQuoteType').value = q.quote_type;
+      if (document.getElementById('pfOperator') && q.issued_by) document.getElementById('pfOperator').value = q.issued_by;
+      if (document.getElementById('pfName')) document.getElementById('pfName').value = q.customer_name || '';
+      if (document.getElementById('pfShop')) document.getElementById('pfShop').value = q.business_name || '';
+      if (document.getElementById('pfPhone')) document.getElementById('pfPhone').value = q.customer_phone || '';
+      if (document.getElementById('pfCity')) document.getElementById('pfCity').value = q.customer_city || 'Quito';
+      if (document.getElementById('pfDelivery') && q.delivery_method) document.getElementById('pfDelivery').value = q.delivery_method;
+      if (document.getElementById('pfNotes')) document.getElementById('pfNotes').value = q.notes || '';
+      if (document.getElementById('pfShipping')) document.getElementById('pfShipping').value = Number(q.shipping_cost || 0).toFixed(2);
+      if (document.getElementById('pfExtendedWarranty')) document.getElementById('pfExtendedWarranty').checked = Boolean(q.extended_warranty);
+      if (q.labor) {
+        if (document.getElementById('pfLaborDesc')) document.getElementById('pfLaborDesc').value = q.labor.description || '';
+        if (document.getElementById('pfLaborAmount')) document.getElementById('pfLaborAmount').value = Number(q.labor.amount_with_iva || 0).toFixed(2);
+        if (document.getElementById('pfLaborDiscountPct')) document.getElementById('pfLaborDiscountPct').value = Number(q.labor.discount_pct || 0);
+      }
+
+      currentProformaCode = q.quote_number;
+      currentQuotePersisted = true;
+      currentIssuedAtMs = Date.parse(q.created_at) || Date.now();
+      renderCart();
+      renderProformaPreview();
+      document.getElementById('modalProforma')?.classList.remove('hidden');
+      showToast(`Proforma ${q.quote_number} cargada desde ChatGPT / Hunluv.`);
+
+      if (autoDownload) {
+        setTimeout(() => {
+          downloadProformaPdf();
+        }, 450);
+      }
+    } catch (_) {
+      showToast('No se pudo cargar la proforma solicitada.', true);
+    }
+  }
+
   if (API_BASE) {
     fetch(`${API_BASE}/api/wholesale/public/custom-products`)
       .then(r => r.json())
@@ -1078,7 +1151,10 @@
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        loadQuoteFromUrlParam();
+      });
   }
 
   renderResults();
