@@ -43,7 +43,7 @@ test('PRO-20261212-702 financial validation ($300 regular sin IVA, Bronze 2%)', 
   const oppHtml = ProformaUI.renderNextBenefitOpportunity(calc);
   assert.match(oppHtml, /Silver/);
   assert.match(oppHtml, /\$200\.00/);
-  assert.match(oppHtml, /EXPLORAR PRODUCTOS PARA MEJORAR MI BENEFICIO/);
+  assert.match(oppHtml, /AGREGAR MÁS PRODUCTOS/);
 
   const progHtml = ProformaUI.renderMembershipProgress(calc, Pricing.DEFAULT_TIERS);
   assert.match(progHtml, /role="progressbar"/);
@@ -63,8 +63,8 @@ test('QuoteValidity, CTA, Payment/Trust, PostProforma & Privacy-safe Analytics',
   assert.match(valHtml, /Stock sujeto a confirmación/);
 
   const ctaHtml = ProformaUI.renderConfirmOrderCTA('096 337 5201');
-  assert.match(ctaHtml, /TU PRÓXIMO PEDIDO, CON MÁS BENEFICIOS\./);
-  assert.match(ctaHtml, /CONFIRMAR MI PEDIDO CON UN ASESOR/);
+  assert.match(ctaHtml, /¿LISTO PARA ASEGURAR TUS REPUESTOS\?/);
+  assert.match(ctaHtml, /CONFIRMAR POR WHATSAPP/);
   assert.match(ctaHtml, /096 337 5201/);
 
   const trustHtml = ProformaUI.renderPaymentAndTrustCenter(true);

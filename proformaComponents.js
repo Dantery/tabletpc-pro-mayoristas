@@ -84,45 +84,43 @@
 
     if (extras.isRetailOrService) {
       return `
-        <section data-component="SavingsHero" class="tp-avoid-break rounded-xl border ${extras.laborSavingsWithIva > 0 ? 'border-emerald-300 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'} p-4 space-y-2">
+        <section data-component="SavingsHero" class="tp-avoid-break rounded-xl border ${extras.laborSavingsWithIva > 0 ? 'border-emerald-300 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'} p-3.5 space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">TU BENEFICIO TABLETPC PRO</span>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">TU AHORRO HOY</span>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${extras.laborDiscountPct > 0 ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-white'}">
-              ${extras.laborDiscountPct > 0 ? `${esc(extras.cType)} · ${extras.laborDiscountPct}% OFF Mano de Obra` : `${esc(extras.cType)} · Tarifa Oficial`}
+              ${extras.laborDiscountPct > 0 ? `${esc(extras.cType)} · ${extras.laborDiscountPct}% menos en mano de obra` : `${esc(extras.cType)} · Tarifa oficial`}
             </span>
           </div>
           ${extras.laborSavingsWithIva > 0 ? `
             <div class="text-xl font-black text-emerald-700 font-mono">${money(extras.laborSavingsWithIva)} DE AHORRO</div>
             <div class="text-xs text-slate-700">
-              Valor regular: <span class="line-through font-mono text-slate-500">${money(regularCombinedWithIva)}</span> ·
-              Tu precio final: <strong class="font-mono text-slate-900">${money(extras.totalGoodsAndLaborWithIva)}</strong>
+              Precio normal: <span class="line-through font-mono text-slate-500">${money(regularCombinedWithIva)}</span> → Pagas hoy: <strong class="font-mono text-slate-900">${money(extras.totalGoodsAndLaborWithIva)}</strong>
             </div>
           ` : `
-            <div class="text-sm font-bold text-slate-900">Respaldo técnico oficial en Av. 6 de Diciembre</div>
-            <div class="text-[11px] text-slate-600">Repuestos verificados y mano de obra especializada con garantía escrita.</div>
+            <div class="text-sm font-bold text-slate-900">Respaldo técnico en Av. 6 de Diciembre</div>
+            <div class="text-[11px] text-slate-600">Repuestos probados e instalación profesional con garantía escrita.</div>
           `}
         </section>
       `;
     }
 
     return `
-      <section data-component="SavingsHero" class="tp-avoid-break rounded-xl border ${style.border} bg-gradient-to-br from-emerald-50/90 to-slate-50 p-4 space-y-2">
+      <section data-component="SavingsHero" class="tp-avoid-break rounded-xl border ${style.border} bg-gradient-to-br from-emerald-50/90 to-slate-50 p-3.5 space-y-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">TU BENEFICIO TABLETPC PRO</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">TU AHORRO HOY</span>
           <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${style.badge}">
-            Beneficio ${esc(calc.tier)}: ${calc.discount_pct}%
+            Nivel ${esc(calc.tier)}: ${calc.discount_pct}% menos
           </span>
         </div>
         ${extras.totalSavingsWithIva > 0 ? `
           <div class="text-xl font-black text-emerald-700 font-mono">${money(extras.totalSavingsWithIva)} DE AHORRO</div>
           <div class="text-xs text-slate-700 space-y-0.5">
-            <div>Precio regular (c/IVA): <span class="line-through font-mono text-slate-500">${money(regularCombinedWithIva)}</span></div>
-            <div>Tu precio mayorista (c/IVA): <strong class="font-mono text-slate-900">${money(extras.totalGoodsAndLaborWithIva)}</strong></div>
-            <div class="text-[11px] text-emerald-800 pt-0.5">Ahorro anual estimado (12 pedidos similares): <strong class="font-mono">${money(annualEstSavings)}</strong></div>
+            <div>Precio normal (c/IVA): <span class="line-through font-mono text-slate-500">${money(regularCombinedWithIva)}</span> → Pagas hoy: <strong class="font-mono text-slate-900">${money(extras.totalGoodsAndLaborWithIva)}</strong></div>
+            <div class="text-[11px] text-emerald-800">Con un pedido similar al mes, ahorrarías <strong class="font-mono">${money(annualEstSavings)}</strong> al año.</div>
           </div>
         ` : `
-          <div class="text-sm font-black text-slate-900">Tarifa Mayorista Base (${esc(calc.tier)} 0%)</div>
-          <div class="text-[11px] text-slate-600">Al alcanzar <strong>$250.00</strong> s/IVA desbloqueas automáticamente el beneficio <strong>Bronze (2%)</strong> en esta cotización.</div>
+          <div class="text-sm font-black text-slate-900">Tarifa Base (${esc(calc.tier)} 0%)</div>
+          <div class="text-[11px] text-slate-600">Suma <strong>$250.00</strong> sin IVA y activa automáticamente <strong>2% de descuento</strong> (Nivel Bronze).</div>
         `}
       </section>
     `;
@@ -142,12 +140,12 @@
       <section data-component="MembershipProgress" class="tp-avoid-break rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 space-y-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span class="font-bold text-slate-900">
-            Nivel de Cotización: <span class="${style.accent}">${esc(calc.tier)} (${calc.discount_pct}% OFF)</span>
+            Tu nivel hoy: <span class="${style.accent}">${esc(calc.tier)} (${calc.discount_pct}% menos)</span>
           </span>
           <span class="text-[10px] text-slate-600">
             ${calc.next_tier
-              ? `Te faltan <strong class="font-mono text-blue-700">${money(calc.amount_to_next_tier)}</strong> s/IVA para <strong>${esc(calc.next_tier)} (${calc.next_tier_discount_pct}% OFF)</strong>`
-              : '¡Nivel máximo automático alcanzado (9% OFF)!' }
+              ? `Te faltan <strong class="font-mono text-blue-700">${money(calc.amount_to_next_tier)}</strong> para subir a <strong>${esc(calc.next_tier)} (${calc.next_tier_discount_pct}% menos)</strong>`
+              : '¡Alcanzaste el descuento automático máximo (9%)!' }
           </span>
         </div>
         <div role="progressbar" aria-label="Progreso hacia el siguiente nivel mayorista" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" class="w-full rounded-full overflow-hidden border border-slate-200" style="height:8px;background-color:#E2E8F0;">
@@ -171,11 +169,11 @@
     return `
       <section data-component="NextBenefitOpportunity" class="no-print tp-avoid-break rounded-xl border border-blue-200 bg-blue-50/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div>
-          <span class="font-extrabold text-slate-900">¿Quieres subir a ${esc(calc.next_tier)} (${nextDiscountPct}% OFF)?</span>
-          <span class="text-slate-700"> Agrega <strong class="font-mono text-blue-700">${money(calc.amount_to_next_tier)}</strong> s/IVA y tu ahorro subiría a <strong class="font-mono text-emerald-700">${money(nextSavingsWithIva)}</strong>.</span>
+          <span class="font-extrabold text-slate-900">Sube a ${esc(calc.next_tier)} (${nextDiscountPct}% menos):</span>
+          <span class="text-slate-700"> suma <strong class="font-mono text-blue-700">${money(calc.amount_to_next_tier)}</strong> en repuestos y ahorra <strong class="font-mono text-emerald-700">${money(nextSavingsWithIva)}</strong> en total.</span>
         </div>
         <button id="btnExploreNextTier" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] transition cursor-pointer shrink-0">
-          EXPLORAR PRODUCTOS PARA MEJORAR MI BENEFICIO
+          AGREGAR MÁS PRODUCTOS
         </button>
       </section>
     `;
@@ -210,18 +208,18 @@
     return `
       <section data-component="ConfirmOrderCTA" class="no-print tp-avoid-break rounded-xl bg-slate-900 text-white p-4 space-y-2.5 border border-slate-800">
         <div>
-          <div class="text-xs font-black tracking-wide text-amber-400 uppercase">TU PRÓXIMO PEDIDO, CON MÁS BENEFICIOS.</div>
-          <p class="text-[11px] text-slate-300 mt-0.5">Aprovecha las condiciones comerciales de tu cotización y coordina con nuestro equipo (${esc(whatsappDisplay)}) la disponibilidad de tus productos.</p>
+          <div class="text-xs font-black tracking-wide text-amber-400 uppercase">¿LISTO PARA ASEGURAR TUS REPUESTOS?</div>
+          <p class="text-[11px] text-slate-300 mt-0.5">Confirma el stock y coordina tu entrega en minutos con nuestro equipo al ${esc(whatsappDisplay)}.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" data-cta-action="confirm-wa" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer">
-            CONFIRMAR MI PEDIDO CON UN ASESOR
+            CONFIRMAR POR WHATSAPP
           </button>
           <button type="button" data-cta-action="improve-tier" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] cursor-pointer">
-            MEJORAR MI BENEFICIO MAYORISTA
+            SUBIR DE NIVEL
           </button>
           <button type="button" data-cta-action="download-pdf" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] border border-white/20 cursor-pointer">
-            DESCARGAR PROFORMA PDF
+            DESCARGAR PDF
           </button>
         </div>
       </section>
@@ -235,7 +233,7 @@
     return `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[10px] leading-snug">
         <section data-component="PaymentMethods" class="tp-avoid-break bg-sky-50/60 border border-sky-200 rounded-xl p-2.5 space-y-1">
-          <div class="font-extrabold text-slate-900 uppercase tracking-wide text-[9.5px]">Medios de Pago Autorizados</div>
+          <div class="font-extrabold text-slate-900 uppercase tracking-wide text-[9.5px]">Cómo Pagar</div>
           <div><strong>Titular:</strong> Alex Fabián Barreno · <strong>RUC:</strong> 1720101052001</div>
           <div class="flex items-center justify-between gap-2 bg-white/90 px-2 py-0.5 rounded border border-sky-100">
             <span><strong>Pichincha (Aho.):</strong> <span class="font-mono font-bold">2212782050</span></span>
@@ -245,15 +243,15 @@
             <span><strong>Produbanco (Aho.):</strong> <span class="font-mono font-bold">12000273711</span></span>
             <button type="button" data-copy-bank="12000273711" class="no-print px-1.5 py-0.5 rounded bg-sky-600 text-white font-bold text-[9px] cursor-pointer">Copiar</button>
           </div>
-          <div class="text-[9.5px] text-slate-600"><strong>Payphone / Tarjeta:</strong> Link de pago (+ recargo). Confirmar stock antes de transferir · Comprobantes: <a href="https://wa.me/593963375201" target="_blank" rel="noopener" class="text-sky-700 font-bold underline">096 337 5201</a>.</div>
+          <div class="text-[9.5px] text-slate-600"><strong>Payphone / Tarjeta:</strong> Pide tu link de pago (+ recargo). Confirma stock antes de transferir · Comprobantes: <a href="https://wa.me/593963375201" target="_blank" rel="noopener" class="text-sky-700 font-bold underline">096 337 5201</a>.</div>
         </section>
 
         <section data-component="TrustCenter" class="tp-avoid-break bg-amber-50/60 border border-amber-200 rounded-xl p-2.5 space-y-1">
-          <div class="font-extrabold text-amber-950 uppercase tracking-wide text-[9.5px]">Garantías y Respaldo TabletPc.ec</div>
-          <div>• <strong>Estándar:</strong> Probar antes de instalar (sellos/plásticos intactos; sin daños físicos, humedad ni pegamento).</div>
-          <div>• <strong>Provincias (48h):</strong> Válida con <strong>video de prueba obligatorio</strong> y sellos intactos.</div>
-          <div>• <strong>Retornos:</strong> Envío al local por el cliente; envío de retorno aprobado por TabletPc.ec.</div>
-          <div>• <strong>Extendida (+$10 / 1 mes):</strong> Cubre funcionamiento (no golpes, trizaduras ni humedad).</div>
+          <div class="font-extrabold text-amber-950 uppercase tracking-wide text-[9.5px]">Tu Garantía TabletPc.ec</div>
+          <div>• <strong>Prueba previa:</strong> prueba antes de pegar; conserva sellos y plásticos sin golpes ni humedad.</div>
+          <div>• <strong>Provincias (48h):</strong> envía un video de prueba dentro de las 48h de recibido.</div>
+          <div>• <strong>Envíos por garantía:</strong> tú cubres la ida al local; nosotros cubrimos el regreso aprobado.</div>
+          <div>• <strong>Garantía extendida (+$10 / 1 mes):</strong> cubre fallas de funcionamiento (no golpes ni humedad).</div>
           <div id="pfWarrantySelectedBadge" class="${hasExtendedWarranty ? '' : 'hidden '}px-2 py-0.5 bg-amber-200/80 text-amber-950 font-bold rounded inline-block">✓ Garantía Extendida 1 mes ($10.00) incluida</div>
         </section>
       </div>
