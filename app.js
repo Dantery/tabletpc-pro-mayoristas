@@ -40,14 +40,18 @@
       const cleanSku = String(cp.sku || '').trim().toUpperCase();
       if (!cleanSku) continue;
       const idx = CATALOG.findIndex(x => x.sku === cleanSku);
+      const existing = idx >= 0 ? CATALOG[idx] : null;
+      const isGenericCat = !cp.category || cp.category === 'Catálogo PDF' || cp.category === 'Personalizado';
+      const isGenericBrand = !cp.brand || cp.brand === 'TabletPC / Proveedor' || cp.brand === 'Genérico / Taller';
       const normalized = {
-        id: cp.id || `wcp-${cleanSku}`,
+        ...(existing || {}),
+        id: existing?.id || cp.id || `wcp-${cleanSku}`,
         sku: cleanSku,
-        name: cp.name,
-        category: cp.category || 'Personalizado',
-        brand: cp.brand || 'Genérico / Taller',
-        model: cp.name,
-        technology: 'Personalizado',
+        name: cp.name || existing?.name || cleanSku,
+        category: (existing && isGenericCat) ? existing.category : (cp.category || 'Personalizado'),
+        brand: (existing && isGenericBrand) ? existing.brand : (cp.brand || 'Genérico / Taller'),
+        model: cp.name || existing?.model || cleanSku,
+        technology: existing?.technology || cp.technology || 'Personalizado',
         price_with_iva: Number(cp.price_with_iva),
         price_without_iva: Pricing.calculatePriceWithoutIva(Number(cp.price_with_iva), 0.15),
         is_custom: true
@@ -96,22 +100,34 @@
   }
 
   function populateFilterSelects() {
-    const cats = Array.from(new Set(CATALOG.map(p => p.category))).sort();
-    const brands = Array.from(new Set(CATALOG.map(p => p.brand))).sort();
+    const cats = Array.from(new Set(CATALOG.map(p => p.category).filter(Boolean))).sort();
+    const brands = Array.from(new Set(CATALOG.map(p => p.brand).filter(Boolean))).sort();
     const catEl = document.getElementById('filterCategory');
     const brandEl = document.getElementById('filterBrand');
-    cats.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c;
-      opt.textContent = c;
-      catEl.appendChild(opt);
-    });
-    brands.forEach(b => {
-      const opt = document.createElement('option');
-      opt.value = b;
-      opt.textContent = b;
-      brandEl.appendChild(opt);
-    });
+    if (catEl) {
+      const prevCat = catEl.value;
+      const defaultLabel = catEl.options[0]?.textContent || 'Todas las categorías';
+      catEl.innerHTML = `<option value="">${defaultLabel}</option>`;
+      cats.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        catEl.appendChild(opt);
+      });
+      if (prevCat && cats.includes(prevCat)) catEl.value = prevCat;
+    }
+    if (brandEl) {
+      const prevBrand = brandEl.value;
+      const defaultLabel = brandEl.options[0]?.textContent || 'Todas las marcas';
+      brandEl.innerHTML = `<option value="">${defaultLabel}</option>`;
+      brands.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        brandEl.appendChild(opt);
+      });
+      if (prevBrand && brands.includes(prevBrand)) brandEl.value = prevBrand;
+    }
   }
 
   function getFilteredResults() {
